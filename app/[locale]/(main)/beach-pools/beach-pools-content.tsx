@@ -23,7 +23,7 @@ const beachImages = [
 
 const poolImages = [
   { src: "/dosinia_luxury_resort_main_pool_2.jpeg", altKey: "mainPool" },
-  { src: "/dosinia_luxury_resort_swimup_pool.png", altKey: "swimUpPool" },
+  { src: "/dosinia_luxury_resort_swimup_pool.jpg", altKey: "swimUpPool" },
   { src: "/dosinia_luxury_resort_relax_pool_4.jpeg", altKey: "relaxPool" },
 ] as const
 
@@ -45,7 +45,7 @@ const galleryImages = [
   { src: "/dosinia_luxury_resort_relax_pool_swim_up_rooms.jpeg", altKey: "swimUpRooms" },
   { src: "/dosinia_luxury_resort_swimup_and_relax_pools_3.jpeg", altKey: "swimUpRelaxPools" },
   { src: "/dosinia_luxury_resort_swimup_bird_eye_3.jpeg", altKey: "swimUpPool" },
-  { src: "/dosinia_luxury_resort_swimup_pool.png", altKey: "swimUpPool" },
+  { src: "/dosinia_luxury_resort_swimup_pool.jpg", altKey: "swimUpPool" },
   { src: "/dosinia_luxury_resort_swimup_relax_pools_and_garden_building.jpeg", altKey: "gardenBuilding" },
   { src: "/EVG02802-e1725611418337.jpeg", altKey: "facility" },
   { src: "/EVG02862-e1725611444365.jpeg", altKey: "facility" },

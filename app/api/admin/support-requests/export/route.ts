@@ -4,7 +4,7 @@ import ExcelJS from 'exceljs'
 
 import { isPageAllowedForSession } from '@/lib/page-access'
 import { verifyToken, SESSION_COOKIE } from '@/lib/auth'
-import { getGuestSupportRequests } from '@/lib/queries/admin-operations'
+import { getAllGuestSupportRequestsForExport } from '@/lib/queries/admin-operations'
 
 export async function GET() {
   const cookieStore = await cookies()
@@ -23,7 +23,7 @@ export async function GET() {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
-  const requests = await getGuestSupportRequests()
+  const requests = await getAllGuestSupportRequestsForExport()
 
   const workbook = new ExcelJS.Workbook()
   const sheet = workbook.addWorksheet('Support Requests')

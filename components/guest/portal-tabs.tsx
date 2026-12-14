@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 const TABS = [
   { key: 'myStay', href: '/portal' },
   { key: 'roomService', href: '/portal/room-service' },
+  { key: 'requests', href: '/portal/requests' },
   { key: 'feedback', href: '/portal/feedback' },
 ] as const
 
@@ -15,7 +16,7 @@ export function PortalTabs() {
   const t = useTranslations('portal.tabs')
 
   return (
-    <div className="flex border-b">
+    <div className="flex border-b overflow-x-auto">
       {TABS.map((tab) => (
         <Link
           key={tab.href}

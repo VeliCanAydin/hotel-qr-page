@@ -40,7 +40,10 @@ const teams = [
   },
 ]
 
-function buildNavMain(allowed: (href: string) => boolean) {
+function buildNavMain(
+  allowed: (href: string) => boolean,
+  badgeCounts?: Record<string, number>
+) {
   const dashboard = allowed("/dashboard")
     ? [{ title: "Dashboard", url: "/dashboard", icon: LayoutDashboard }]
     : []
@@ -51,7 +54,11 @@ function buildNavMain(allowed: (href: string) => boolean) {
     icon: group.icon,
     items: ADMIN_PAGE_PERMISSIONS
       .filter((page) => page.section === group.section && allowed(page.href))
-      .map((page) => ({ title: page.label, url: page.href })),
+      .map((page) => ({
+        title: page.label,
+        url: page.href,
+        badge: badgeCounts?.[page.href],
+      })),
   })).filter((group) => group.items.length > 0)
 
   return [...dashboard, ...groups]
@@ -60,11 +67,13 @@ function buildNavMain(allowed: (href: string) => boolean) {
 export function AppSidebar({
   roleName,
   allowedPageKeys,
+  badgeCounts,
   user,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   roleName: string
   allowedPageKeys?: string[] | undefined
+  badgeCounts?: Record<string, number>
   user?: { name?: string; email?: string }
 }) {
   const navMain = React.useMemo(() => {
@@ -79,8 +88,8 @@ export function AppSidebar({
       return preset?.allowedPageKeys.includes(href) ?? false
     }
 
-    return buildNavMain(allowed)
-  }, [roleName, allowedPageKeys])
+    return buildNavMain(allowed, badgeCounts)
+  }, [roleName, allowedPageKeys, badgeCounts])
 
   const navUser = {
     name: user?.name ?? user?.email ?? "Admin",

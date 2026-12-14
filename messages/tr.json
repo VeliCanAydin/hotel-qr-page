@@ -425,7 +425,18 @@
     "tabs": {
       "myStay": "Konaklamam",
       "roomService": "Oda Servisi",
+      "requests": "Taleplerim",
       "feedback": "Geri Bildirim"
+    },
+    "noRequests": "Henüz talep yok",
+    "noRequestsDesc": "Destek talepleriniz ve hızlı talepleriniz burada görünecek.",
+    "newRequest": "Yeni Talep",
+    "viewRequests": "Talepleri gör",
+    "hotelResponse": "Otel Yanıtı",
+    "requestStatus": {
+      "open": "Açık",
+      "inProgress": "İşlemde",
+      "resolved": "Çözüldü"
     },
     "noOrders": "Henüz sipariş yok",
     "noOrdersDesc": "Oda servisi siparişleriniz verdiğinizde burada görünecek.",
@@ -562,6 +573,7 @@
     "descriptionPlaceholder": "Ne oldu, nerede ve ne zamandan beri...",
     "photo": "Fotoğraf",
     "photoRequired": "(zorunlu — sorunu daha hızlı çözmemize yardımcı olur)",
+    "photoOptional": "(isteğe bağlı — sorunu daha hızlı çözmemize yardımcı olur)",
     "changePhoto": "Fotoğrafı değiştir",
     "addPhoto": "Fotoğraf ekle",
     "takePhoto": "Fotoğraf Çek",

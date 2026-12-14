@@ -13,7 +13,8 @@ import {
   UtensilsCrossed,
 } from 'lucide-react'
 import { differenceInDays, parseISO } from 'date-fns'
-import { formatMonthDay, formatWeekdayShort } from '@/lib/dates'
+import { formatMonthDay, formatWeekdayShort, todayISO } from '@/lib/dates'
+import { getPublicHotelInfo } from '@/lib/content'
 
 export default async function PortalPage({
   params,
@@ -24,10 +25,11 @@ export default async function PortalPage({
   setRequestLocale(locale)
   const t = await getTranslations('portal')
   const reservation = await requireGuestReservation(locale)
+  const hotelInfo = await getPublicHotelInfo(locale)
 
   const checkInDate = parseISO(reservation.checkIn)
   const checkOutDate = parseISO(reservation.checkOut)
-  const today = new Date()
+  const today = parseISO(todayISO())
   const totalNights = differenceInDays(checkOutDate, checkInDate)
   const nightsRemaining = Math.max(0, differenceInDays(checkOutDate, today))
 
@@ -40,7 +42,7 @@ export default async function PortalPage({
             <div className="flex flex-col items-center gap-0.5 p-3 text-center">
               <p className="text-[11px] text-muted-foreground uppercase tracking-wide">{t('checkIn')}</p>
               <p className="font-semibold text-sm">{formatMonthDay(checkInDate, locale)}</p>
-              <p className="text-xs text-muted-foreground">{formatWeekdayShort(checkInDate, locale)} · 14:00</p>
+              <p className="text-xs text-muted-foreground">{formatWeekdayShort(checkInDate, locale)} · {hotelInfo.checkInStart || '14:00'}</p>
             </div>
             <div className="flex flex-col items-center justify-center gap-0.5 p-3 text-center">
               <p className="text-3xl font-bold leading-none">{totalNights}</p>
@@ -53,7 +55,7 @@ export default async function PortalPage({
             <div className="flex flex-col items-center gap-0.5 p-3 text-center">
               <p className="text-[11px] text-muted-foreground uppercase tracking-wide">{t('checkOut')}</p>
               <p className="font-semibold text-sm">{formatMonthDay(checkOutDate, locale)}</p>
-              <p className="text-xs text-muted-foreground">{formatWeekdayShort(checkOutDate, locale)} · 12:00</p>
+              <p className="text-xs text-muted-foreground">{formatWeekdayShort(checkOutDate, locale)} · {hotelInfo.checkOut || '12:00'}</p>
             </div>
           </div>
         </CardContent>

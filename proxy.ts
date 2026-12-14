@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server'
 import { jwtVerify } from 'jose'
 import createIntlMiddleware from 'next-intl/middleware'
 import { isPageAllowedForSession } from '@/lib/page-access'
+import { todayISO } from '@/lib/dates'
 import { routing, LOCALES } from '@/i18n/routing'
 
 const getSecret = () => new TextEncoder().encode(process.env.JWT_SECRET!)
@@ -77,11 +78,7 @@ export async function proxy(request: NextRequest) {
       return res
     }
     // Force-expire when the reservation's checkout day has passed.
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const checkOut = new Date(payload.checkOut as string)
-    checkOut.setHours(0, 0, 0, 0)
-    if (checkOut < today) {
+    if (String(payload.checkOut) < todayISO()) {
       const res = NextResponse.redirect(new URL(`/${locale}/login`, request.url))
       res.cookies.delete('guest-session')
       return res

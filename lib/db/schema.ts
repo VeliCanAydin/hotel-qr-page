@@ -282,11 +282,19 @@ export const roomServiceOrders = pgTable('room_service_orders', {
   status: text('status').notNull().default('pending'),
   cancellationReason: text('cancellation_reason').notNull().default(''),
   cancelledBy: text('cancelled_by').notNull().default(''), // 'guest' | 'staff' | ''
+  confirmedAt: timestamp('confirmed_at'),
+  onTheWayAt: timestamp('on_the_way_at'),
+  deliveredAt: timestamp('delivered_at'),
+  cancelledAt: timestamp('cancelled_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
-})
+}, (table) => [
+  index('room_service_orders_reservation_code_idx').on(table.reservationCode),
+  index('room_service_orders_status_created_at_idx').on(table.status, table.createdAt),
+])
 
 export const guestFeedbacks = pgTable('guest_feedbacks', {
   id: serial('id').primaryKey(),
+  reservationCode: text('reservation_code'),
   guestName: text('guest_name').notNull().default(''),
   email: text('email').notNull().default(''),
   roomNumber: text('room_number').notNull().default(''),
@@ -310,10 +318,14 @@ export const guestFeedbacks = pgTable('guest_feedbacks', {
   staffResponseAt: timestamp('staff_response_at'),
   consent: boolean('consent').notNull().default(false),
   createdAt: timestamp('created_at').defaultNow().notNull(),
-})
+}, (table) => [
+  index('guest_feedbacks_reservation_code_idx').on(table.reservationCode),
+  index('guest_feedbacks_created_at_idx').on(table.createdAt),
+])
 
 export const guestSupportRequests = pgTable('guest_support_requests', {
   id: serial('id').primaryKey(),
+  reservationCode: text('reservation_code'),
   guestName: text('guest_name').notNull().default(''),
   roomNumber: text('room_number').notNull().default(''),
   requestType: text('request_type').notNull().default('support'), // 'support' | 'complaint'
@@ -325,8 +337,14 @@ export const guestSupportRequests = pgTable('guest_support_requests', {
   staffResponse: text('staff_response').notNull().default(''),
   staffResponseBy: text('staff_response_by').notNull().default(''),
   staffResponseAt: timestamp('staff_response_at'),
+  firstResponseAt: timestamp('first_response_at'),
+  resolvedAt: timestamp('resolved_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
-})
+}, (table) => [
+  index('guest_support_requests_reservation_code_idx').on(table.reservationCode),
+  index('guest_support_requests_status_created_at_idx').on(table.status, table.createdAt),
+  index('guest_support_requests_room_status_idx').on(table.roomNumber, table.status),
+])
 
 export const reservations = pgTable('reservations', {
   id:              serial('id').primaryKey(),
@@ -351,7 +369,10 @@ export const reservations = pgTable('reservations', {
   // read when composing push notification texts (lib/push-messages.ts).
   locale:          text('locale').notNull().default('en'),
   createdAt:       timestamp('created_at').defaultNow().notNull(),
-})
+}, (table) => [
+  index('reservations_room_status_idx').on(table.roomNumber, table.status),
+  index('reservations_dates_idx').on(table.checkIn, table.checkOut),
+])
 
 // Polymorphic translation store for guest-facing content. One row per
 // (entityType, entityId, locale, field). English is the base language and has

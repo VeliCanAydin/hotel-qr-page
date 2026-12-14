@@ -2,6 +2,7 @@ import 'server-only'
 import { SignJWT, jwtVerify } from 'jose'
 import bcrypt from 'bcryptjs'
 import { cookies } from 'next/headers'
+import { todayISO } from '@/lib/dates'
 import { isPageAllowedForSession } from '@/lib/page-access'
 
 const getSecret = () => new TextEncoder().encode(process.env.JWT_SECRET!)
@@ -112,11 +113,7 @@ export async function verifySession(): Promise<{ role: 'guest' | 'staff'; roomNu
     const payload = await verifyGuestToken(guestToken)
     if (payload) {
       // Force-expire when checkout day has passed
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-      const checkOut = new Date(payload.checkOut)
-      checkOut.setHours(0, 0, 0, 0)
-      if (checkOut >= today) {
+      if (payload.checkOut >= todayISO()) {
         // Also verify in DB using dynamic import to avoid circular dependency
         const { findActiveReservation } = await import('@/lib/reservations')
         const activeRes = await findActiveReservation(payload.reservationCode)

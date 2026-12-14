@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { BedSingle, Clock4, ShowerHead, Sparkles, type LucideIcon } from 'lucide-react'
+import { useRouter } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -21,6 +22,7 @@ const REQUESTS: { key: QuickRequestKey; labelKey: string; icon: LucideIcon }[] =
 ]
 
 export function QuickRequests() {
+  const router = useRouter()
   const t = useTranslations('portal')
   const tErrors = useTranslations('errors')
   const [pending, setPending] = useState<(typeof REQUESTS)[number] | null>(null)
@@ -40,7 +42,13 @@ export function QuickRequests() {
       if ('error' in result) {
         toast.info(tErrors.has(result.error) ? tErrors(result.error) : tErrors('generic'))
       } else {
-        toast.success(t('requestSent'))
+        router.refresh()
+        toast.success(t('requestSent'), {
+          action: {
+            label: t('viewRequests'),
+            onClick: () => router.push('/portal/requests'),
+          },
+        })
       }
       setPending(null)
     } catch {

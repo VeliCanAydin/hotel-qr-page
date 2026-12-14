@@ -1,8 +1,13 @@
 'use server'
 
+import { eq } from 'drizzle-orm'
+import { revalidatePath } from 'next/cache'
+import { cookies } from 'next/headers'
 import { z } from 'zod'
+import { GUEST_SESSION_COOKIE, requireAdmin, verifyGuestToken } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { guestFeedbacks } from '@/lib/db/schema'
+import { findActiveReservation } from '@/lib/reservations'
 
 export type GuestFeedback = typeof guestFeedbacks.$inferSelect
 
@@ -55,12 +60,18 @@ export async function createGuestFeedback(
 
   const data = parsed.data
   try {
+    const cookieStore = await cookies()
+    const token = cookieStore.get(GUEST_SESSION_COOKIE)?.value
+    const guest = token ? await verifyGuestToken(token) : null
+    const reservation = guest ? await findActiveReservation(guest.reservationCode) : null
+
     await db.insert(guestFeedbacks).values({
-      guestName: data.guestName.trim(),
+      reservationCode: reservation?.reservationCode ?? null,
+      guestName: reservation ? reservation.guestName : data.guestName.trim(),
       email: data.email.trim(),
-      roomNumber: data.roomNumber.trim(),
-      stayFrom: data.stayFrom.trim(),
-      stayTo: data.stayTo.trim(),
+      roomNumber: reservation ? reservation.roomNumber : data.roomNumber.trim(),
+      stayFrom: reservation ? reservation.checkIn : data.stayFrom.trim(),
+      stayTo: reservation ? reservation.checkOut : data.stayTo.trim(),
       tripType: data.tripType.trim(),
       overallRating: data.overallRating,
       cleanlinessRating: data.cleanlinessRating,
@@ -77,9 +88,40 @@ export async function createGuestFeedback(
       staffResponseAt: null,
       consent: data.consent,
     })
+    revalidatePath('/dashboard/guests/feedback')
     return { ok: true }
   } catch (error) {
     console.error('[feedback] submit error:', error)
     return { error: 'feedbackSaveFailed' }
   }
+}
+
+const feedbackFollowUpSchema = z.object({
+  staffActionNote: z.string().trim().max(4000),
+  staffResponse: z.string().trim().max(4000).optional(),
+})
+
+export async function updateGuestFeedbackFollowUp(
+  feedbackId: number,
+  input: { staffActionNote: string; staffResponse?: string }
+): Promise<GuestFeedback | null> {
+  const session = await requireAdmin('/dashboard/guests/feedback')
+  if (!Number.isInteger(feedbackId) || feedbackId <= 0) {
+    throw new Error('Invalid feedback id')
+  }
+  const parsed = feedbackFollowUpSchema.parse(input)
+
+  const [updated] = await db
+    .update(guestFeedbacks)
+    .set({
+      staffActionNote: parsed.staffActionNote,
+      ...(parsed.staffResponse !== undefined ? { staffResponse: parsed.staffResponse } : {}),
+      staffResponseBy: session.email,
+      staffResponseAt: new Date(),
+    })
+    .where(eq(guestFeedbacks.id, feedbackId))
+    .returning()
+
+  revalidatePath('/dashboard/guests/feedback')
+  return updated ?? null
 }

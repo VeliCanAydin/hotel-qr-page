@@ -369,22 +369,20 @@ export default function FeedbackPage() {
     setIsSubmitting(true);
     setSubmitError("");
 
-    if (!supportImageFile) {
-      setSubmitError(t("errImageRequired"));
-      setIsSubmitting(false);
-      return;
-    }
-
     try {
-      const uploadData = new FormData();
-      uploadData.append("file", supportImageFile);
+      let imageUrl = "";
+      if (supportImageFile) {
+        const uploadData = new FormData();
+        uploadData.append("file", supportImageFile);
 
-      const uploadResponse = await fetch("/api/support-upload", { method: "POST", body: uploadData });
-      const uploadPayload = (await uploadResponse.json().catch(() => null)) as { url?: string; error?: string } | null;
+        const uploadResponse = await fetch("/api/support-upload", { method: "POST", body: uploadData });
+        const uploadPayload = (await uploadResponse.json().catch(() => null)) as { url?: string; error?: string } | null;
 
-      if (!uploadResponse.ok || !uploadPayload?.url) {
-        const code = uploadPayload?.error;
-        throw new Error(code && tErrors.has(code) ? tErrors(code) : t("errImageUpload"));
+        if (!uploadResponse.ok || !uploadPayload?.url) {
+          const code = uploadPayload?.error;
+          throw new Error(code && tErrors.has(code) ? tErrors(code) : t("errImageUpload"));
+        }
+        imageUrl = uploadPayload.url;
       }
 
       const requestResult = await createGuestSupportRequest({
@@ -394,7 +392,7 @@ export default function FeedbackPage() {
         issueCategory: supportIssueCategory,
         subject: supportSubject,
         message: supportMessage,
-        imageUrl: uploadPayload.url,
+        imageUrl,
       });
 
       if ("error" in requestResult) {
@@ -714,7 +712,7 @@ export default function FeedbackPage() {
 
           <div className="space-y-2">
             <Label className="text-sm text-muted-foreground">
-              {t("photo")} <span className="text-xs">{t("photoRequired")}</span>
+              {t("photo")} <span className="text-xs">{t.has("photoOptional") ? t("photoOptional") : "(optional)"}</span>
             </Label>
             {supportImagePreview ? (
               <div className="overflow-hidden rounded-xl border">

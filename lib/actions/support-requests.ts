@@ -1,6 +1,7 @@
 "use server"
 
 import { and, eq } from 'drizzle-orm'
+import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 import { after } from 'next/server'
 import { z } from 'zod'
@@ -20,7 +21,7 @@ export type GuestSupportRequestInput = {
   issueCategory: string
   subject: string
   message: string
-  imageUrl: string
+  imageUrl?: string
 }
 
 const supportInputSchema = z.object({
@@ -30,7 +31,7 @@ const supportInputSchema = z.object({
   issueCategory: z.string().trim().min(2).max(80),
   subject: z.string().trim().min(3).max(200),
   message: z.string().trim().min(10).max(5000),
-  imageUrl: z.string().trim().min(1),
+  imageUrl: z.string().trim().max(2000).optional().default(''),
 })
 
 // `error` values are keys in the `errors` messages namespace — the client translates them.
@@ -44,9 +45,15 @@ export async function createGuestSupportRequest(
 
   const data = parsed.data
   try {
+    const cookieStore = await cookies()
+    const token = cookieStore.get(GUEST_SESSION_COOKIE)?.value
+    const guest = token ? await verifyGuestToken(token) : null
+    const reservation = guest ? await findActiveReservation(guest.reservationCode) : null
+
     await db.insert(guestSupportRequests).values({
-      guestName: data.guestName.trim(),
-      roomNumber: data.roomNumber.trim(),
+      reservationCode: reservation?.reservationCode ?? null,
+      guestName: reservation ? reservation.guestName : data.guestName.trim(),
+      roomNumber: reservation ? reservation.roomNumber : data.roomNumber.trim(),
       requestType: data.requestType,
       issueCategory: data.issueCategory,
       subject: data.subject,
@@ -57,6 +64,10 @@ export async function createGuestSupportRequest(
       staffResponseBy: '',
       staffResponseAt: null,
     })
+    revalidatePath('/dashboard/guests/support-requests')
+    if (reservation) {
+      revalidatePath('/[locale]/portal/requests', 'page')
+    }
     return { ok: true }
   } catch (error) {
     console.error('[support-request] submit error:', error)
@@ -108,13 +119,13 @@ export async function createGuestQuickRequest(
   const reservation = await findActiveReservation(guest.reservationCode)
   if (!reservation) return { error: 'stayEnded' }
 
-  // One open request per type per room — resubmitting won't flood the staff queue.
+  // One open request per type per reservation — resubmitting won't flood the staff queue.
   const [existing] = await db
     .select({ id: guestSupportRequests.id })
     .from(guestSupportRequests)
     .where(
       and(
-        eq(guestSupportRequests.roomNumber, reservation.roomNumber),
+        eq(guestSupportRequests.reservationCode, reservation.reservationCode),
         eq(guestSupportRequests.subject, template.subject),
         eq(guestSupportRequests.status, 'open')
       )
@@ -126,6 +137,7 @@ export async function createGuestQuickRequest(
 
   const trimmedNote = note?.trim().slice(0, 500)
   await db.insert(guestSupportRequests).values({
+    reservationCode: reservation.reservationCode,
     guestName: reservation.guestName,
     roomNumber: reservation.roomNumber,
     requestType: 'support',
@@ -139,6 +151,8 @@ export async function createGuestQuickRequest(
     staffResponseAt: null,
   })
 
+  revalidatePath('/dashboard/guests/support-requests')
+  revalidatePath('/[locale]/portal/requests', 'page')
   return { ok: true }
 }
 
@@ -164,23 +178,40 @@ export async function updateGuestSupportRequest(
   }
   const parsed = supportUpdateSchema.parse(input)
 
+  const [existing] = await db
+    .select()
+    .from(guestSupportRequests)
+    .where(eq(guestSupportRequests.id, requestId))
+    .limit(1)
+  if (!existing) return null
+
+  const nextStatus = parsed.status ?? existing.status
+  const hasStaffResponse = Boolean(parsed.staffResponse?.trim())
+  const now = new Date()
+
   const [updated] = await db
     .update(guestSupportRequests)
     .set({
-      staffResponse: parsed.staffResponse ?? '',
-      status: parsed.status ?? 'open',
+      staffResponse: parsed.staffResponse ?? existing.staffResponse,
+      status: nextStatus,
       staffResponseBy: parsed.staffResponseBy || session.email,
-      staffResponseAt: new Date(),
+      staffResponseAt: now,
+      firstResponseAt: existing.firstResponseAt ?? (hasStaffResponse || nextStatus !== 'open' ? now : null),
+      resolvedAt: nextStatus === 'resolved' ? (existing.resolvedAt ?? now) : null,
     })
     .where(eq(guestSupportRequests.id, requestId))
     .returning()
 
-  // Requests only store a room number, so route the push through whoever
-  // currently occupies that room. Runs after the response — staff shouldn't
-  // wait on push-service HTTP.
-  if (updated && updated.roomNumber) {
+  // Prefer the stay-scoped reservationCode; only fall back to roomNumber for
+  // legacy/anonymous rows so we never notify the next occupant of the room.
+  // Runs after the response — staff shouldn't wait on push-service HTTP.
+  if (updated && (updated.reservationCode || updated.roomNumber)) {
     after(async () => {
-      const reservation = await findActiveReservationByRoom(updated.roomNumber)
+      const reservation = updated.reservationCode
+        ? await findActiveReservation(updated.reservationCode)
+        : updated.roomNumber
+          ? await findActiveReservationByRoom(updated.roomNumber)
+          : null
       if (!reservation) return
       await sendPushToReservation(
         reservation.reservationCode,
@@ -194,5 +225,7 @@ export async function updateGuestSupportRequest(
     })
   }
 
+  revalidatePath('/dashboard/guests/support-requests')
+  revalidatePath('/[locale]/portal/requests', 'page')
   return updated ?? null
 }

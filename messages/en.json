@@ -425,7 +425,18 @@
     "tabs": {
       "myStay": "My Stay",
       "roomService": "Room Service",
+      "requests": "My Requests",
       "feedback": "Feedback"
+    },
+    "noRequests": "No requests yet",
+    "noRequestsDesc": "Your support requests and quick requests will appear here.",
+    "newRequest": "New Request",
+    "viewRequests": "View requests",
+    "hotelResponse": "Hotel Response",
+    "requestStatus": {
+      "open": "Open",
+      "inProgress": "In Progress",
+      "resolved": "Resolved"
     },
     "noOrders": "No orders yet",
     "noOrdersDesc": "Your room service orders will appear here once you place them.",
@@ -562,6 +573,7 @@
     "descriptionPlaceholder": "What happened, where, and since when...",
     "photo": "Photo",
     "photoRequired": "(required — it helps us fix it faster)",
+    "photoOptional": "(optional — helps us fix it faster)",
     "changePhoto": "Change photo",
     "addPhoto": "Add a photo",
     "takePhoto": "Take Photo",

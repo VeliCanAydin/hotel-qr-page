@@ -15,6 +15,8 @@ export default async function GuestFeedbackPage({
     <GuestFeedbackForm
       guestName={reservation.guestName}
       roomNumber={reservation.roomNumber}
+      stayFrom={reservation.checkIn}
+      stayTo={reservation.checkOut}
     />
   )
 }

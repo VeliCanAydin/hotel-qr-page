@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { verifyToken } from "@/lib/auth"
 import { getAllowedPageHrefs } from "@/lib/page-access"
-import { getDashboardStats } from "@/lib/queries/admin-operations"
+import { getDashboardStats, getOperationalOverview } from "@/lib/queries/admin-operations"
 import {
   HandPlatter,
   Utensils,
@@ -17,6 +17,10 @@ import {
   TreePalm,
   ArrowRight,
   TrendingUp,
+  ShoppingCart,
+  Headset,
+  Users,
+  Star,
 } from "lucide-react"
 
 const quickLinks = [
@@ -73,7 +77,79 @@ export default async function DashboardPage() {
     : new Set<string>()
 
   // Live counts — every stat card reads the same tables the admin pages edit.
-  const { roomServiceRows, menuItemRows, eventRows, kidsActivityCount } = await getDashboardStats()
+  const [{ roomServiceRows, menuItemRows, eventRows, kidsActivityCount }, overview] =
+    await Promise.all([
+      getDashboardStats(),
+      token
+        ? getOperationalOverview(allowedHrefs)
+        : Promise.resolve({
+            orders: null,
+            support: null,
+            guests: null,
+            satisfaction: null,
+          }),
+    ])
+
+  const liveOperationCards = [
+    overview.orders
+      ? {
+          title: "Active Room Service",
+          value: overview.orders.activeCount,
+          description: `${overview.orders.pendingCount} pending · $${overview.orders.todayRevenue.toFixed(2)} today`,
+          icon: ShoppingCart,
+          href: "/dashboard/orders/room-service-orders",
+          urgentBadge:
+            overview.orders.pendingCount > 0
+              ? `${overview.orders.pendingCount} pending`
+              : null,
+        }
+      : null,
+    overview.support
+      ? {
+          title: "Open Support Requests",
+          value: overview.support.openCount + overview.support.inProgressCount,
+          description: `${overview.support.openCount} open · ${overview.support.openComplaintCount} complaints`,
+          icon: Headset,
+          href: "/dashboard/guests/support-requests",
+          urgentBadge:
+            overview.support.openCount > 0
+              ? `${overview.support.openCount} open`
+              : null,
+        }
+      : null,
+    overview.guests
+      ? {
+          title: "In-House Guests",
+          value: overview.guests.inHouseCount,
+          description: `${overview.guests.arrivalsToday} arriving · ${overview.guests.departuresToday} departing today`,
+          icon: Users,
+          href: "/dashboard/guests/list",
+          urgentBadge: null,
+        }
+      : null,
+    overview.satisfaction
+      ? {
+          title: "Guest Satisfaction 30d",
+          value:
+            overview.satisfaction.avgRating !== null
+              ? `${overview.satisfaction.avgRating.toFixed(1)}/5`
+              : "—",
+          description: `NPS ${
+            overview.satisfaction.nps.nps !== null
+              ? overview.satisfaction.nps.nps > 0
+                ? `+${overview.satisfaction.nps.nps}`
+                : overview.satisfaction.nps.nps
+              : "—"
+          } · ${overview.satisfaction.pendingFollowUps} follow-ups`,
+          icon: Star,
+          href: "/dashboard/guests/feedback",
+          urgentBadge:
+            overview.satisfaction.pendingFollowUps > 0
+              ? `${overview.satisfaction.pendingFollowUps} follow-ups`
+              : null,
+        }
+      : null,
+  ].filter((card): card is NonNullable<typeof card> => card !== null)
 
   const foodCount = roomServiceRows.filter((i) => i.category === "food").length
   const beverageCount = roomServiceRows.filter((i) => i.category === "beverages").length
@@ -128,6 +204,44 @@ export default async function DashboardPage() {
           All systems operational
         </Badge>
       </div>
+
+      {liveOperationCards.length > 0 ? (
+        <>
+          <section className="space-y-4">
+            <h2 className="text-lg font-medium">Live Operations</h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {liveOperationCards.map((card) => (
+                <Link key={card.href} href={card.href}>
+                  <Card className="hover:bg-accent/50 transition-colors cursor-pointer h-full">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+                      <CardTitle className="text-sm font-medium text-muted-foreground">
+                        {card.title}
+                      </CardTitle>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {card.urgentBadge ? (
+                          <Badge
+                            variant="outline"
+                            className="border-amber-500/30 bg-amber-500/15 text-[11px] font-medium text-amber-700 dark:text-amber-300"
+                          >
+                            {card.urgentBadge}
+                          </Badge>
+                        ) : null}
+                        <card.icon className="h-4 w-4 text-muted-foreground" />
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-3xl font-bold tabular-nums">{card.value}</div>
+                      <p className="text-xs text-muted-foreground mt-1">{card.description}</p>
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <Separator />
+        </>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {resolvedStats.length ? (

@@ -129,7 +129,7 @@ export async function getOpenRoomServiceOrderCount(reservationCode: string): Pro
     roomServiceOrders,
     and(
       eq(roomServiceOrders.reservationCode, reservationCode),
-      inArray(roomServiceOrders.status, ['pending', 'confirmed'])
+      inArray(roomServiceOrders.status, ['pending', 'confirmed', 'on_the_way'])
     )
   )
 }

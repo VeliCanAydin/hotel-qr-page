@@ -6,8 +6,8 @@ import { verifyToken } from "@/lib/auth"
 import { RootProviders } from "@/components/root-providers"
 import "../globals.css"
 import { AppSidebar } from "@/components/admin/app-sidebar"
-import { getAccessControlSnapshot } from '@/lib/queries/access-control'
-import { getAdminUserById } from '@/lib/queries/admin-operations'
+import { getAllowedPageHrefs } from '@/lib/page-access'
+import { getAdminUserById, getSidebarBadgeCounts } from '@/lib/queries/admin-operations'
 import { AdminBreadcrumb } from "@/components/admin/admin-breadcrumb"
 import { Separator } from "@/components/ui/separator"
 import { Toaster } from "@/components/ui/sonner"
@@ -48,38 +48,30 @@ async function AdminShell({
     const session = cookieStore.get("admin-session")?.value
     const token = session ? await verifyToken(session) : null
     const roleName = token?.roleName ?? ""
-    // Attempt to load access control snapshot from DB so the sidebar shows
-    // role-specific links that were updated via the Access Control UI.
-    let allowedPageKeys: string[] | undefined = undefined
-    try {
-        const snapshot = await getAccessControlSnapshot()
-        const currentRole = snapshot.roles.find((r) => r.name === roleName)
-        if (currentRole) {
-            allowedPageKeys = Object.entries(currentRole.permissions)
-                .filter(([, allowed]) => allowed)
-                .map(([key]) => key)
-        }
-    } catch {
-        // ignore and fall back to in-memory presets inside the sidebar
-    }
+    const allowedSet = token
+        ? await getAllowedPageHrefs({ userId: token.userId, roleName })
+        : new Set<string>()
+    const allowedPageKeys = token ? Array.from(allowedSet) : undefined
+
+    const [badgeCounts, userRow] = await Promise.all([
+        token ? getSidebarBadgeCounts(allowedSet) : Promise.resolve({}),
+        token?.userId ? getAdminUserById(token.userId).catch(() => null) : Promise.resolve(null),
+    ])
 
     let currentUser = token ? { name: token.email?.split('@')[0] ?? token.email, email: token.email } : undefined
-    // Prefer authoritative name from DB when possible
-    try {
-        if (token?.userId) {
-            const row = await getAdminUserById(token.userId)
-            if (row) {
-                // schema may not have a 'name' column; show email as primary identifier
-                currentUser = { name: row.email, email: row.email }
-            }
-        }
-    } catch (err) {
-        // fallback to token-derived name
+    if (userRow) {
+        // schema may not have a 'name' column; show email as primary identifier
+        currentUser = { name: userRow.email, email: userRow.email }
     }
 
     return (
         <SidebarProvider>
-            <AppSidebar roleName={roleName} allowedPageKeys={allowedPageKeys} user={currentUser} />
+            <AppSidebar
+                roleName={roleName}
+                allowedPageKeys={allowedPageKeys}
+                badgeCounts={badgeCounts}
+                user={currentUser}
+            />
             <SidebarInset>
                 <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
                     <div className="flex items-center gap-2 px-4">

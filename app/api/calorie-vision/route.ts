@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifySession } from '@/lib/auth';
+import { detectImageType } from '@/lib/image-validation';
 
 /**
  * FastAPI /api/v1/analyze endpoint'inden dönen yapı.
@@ -34,6 +35,18 @@ interface DetectedFoodItem {
     nutrition?: MacroNutrients | null;
 }
 
+interface BackendDetectedFood {
+    name?: string | null;
+    name_en?: string | null;
+    estimated_weight_g?: number | null;
+    portion_description?: string | null;
+    confidence?: number | null;
+    calories_kcal?: number | null;
+    protein_g?: number | null;
+    carbs_g?: number | null;
+    fat_g?: number | null;
+}
+
 interface NutritionAnalysisResult {
     detected_foods: DetectedFoodItem[];
     total_nutrition: MacroNutrients;
@@ -45,6 +58,7 @@ interface NutritionAnalysisResult {
 }
 
 export async function POST(request: NextRequest) {
+    const startedAt = Date.now();
     try {
         // Security: Ensure the request comes from an authenticated guest or staff session
         const session = await verifySession();
@@ -55,9 +69,9 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        const { image_base64, image_mime_type, language } = await request.json();
+        const { image_base64, language } = await request.json();
 
-        if (!image_base64) {
+        if (typeof image_base64 !== 'string' || !image_base64.trim()) {
             return NextResponse.json(
                 { error: 'image_base64 alanı zorunludur.' },
                 { status: 400 }
@@ -67,18 +81,40 @@ export async function POST(request: NextRequest) {
         const calorieApiUrl = process.env.CALORIE_API_URL || 'http://localhost:8000/api/v1/analyze';
 
         // base64 → Buffer → Blob dönüşümü (multipart/form-data için)
-        const imageBuffer = Buffer.from(image_base64, 'base64');
-        const mimeType = image_mime_type || 'image/jpeg';
-        const imageBlob = new Blob([imageBuffer], { type: mimeType });
+        const cleanBase64 = image_base64.replace(/^data:[^;]+;base64,/, '');
+        const imageBuffer = Buffer.from(cleanBase64, 'base64');
+        if (imageBuffer.length === 0) {
+            return NextResponse.json(
+                { error: 'Geçersiz görsel verisi.' },
+                { status: 400 }
+            );
+        }
+        if (imageBuffer.length > 5 * 1024 * 1024) {
+            return NextResponse.json(
+                { error: 'Görsel boyutu çok büyük (maksimum 5 MB).' },
+                { status: 413 }
+            );
+        }
+
+        const detected = detectImageType(new Uint8Array(imageBuffer));
+        if (!detected) {
+            return NextResponse.json(
+                { error: 'Geçerli bir görsel dosyası yükleyin.' },
+                { status: 400 }
+            );
+        }
+
+        const imageBlob = new Blob([imageBuffer], { type: detected.mime });
 
         const formData = new FormData();
-        formData.append('image', imageBlob, 'upload.jpg');
+        formData.append('image', imageBlob, `upload.${detected.ext}`);
         formData.append('language', language || 'tr');
 
         // FastAPI'nin gerçek analiz endpoint'i
         const response = await fetch(calorieApiUrl, {
             method: 'POST',
             body: formData,
+            signal: AbortSignal.timeout(30_000),
         });
 
         if (!response.ok) {
@@ -89,7 +125,7 @@ export async function POST(request: NextRequest) {
         const backendData = await response.json();
 
         // 1. Map each food item to the expected DetectedFoodItem structure
-        const detectedFoods: DetectedFoodItem[] = (backendData.detected_foods || []).map((food: any) => {
+        const detectedFoods: DetectedFoodItem[] = (backendData.detected_foods || []).map((food: BackendDetectedFood) => {
             return {
                 food_name: food.name || 'Bilinmeyen Yemek',
                 food_name_en: food.name_en || null,
@@ -155,26 +191,49 @@ export async function POST(request: NextRequest) {
             confidence_label: confidenceLabel
         };
 
+        const processingTimeMs =
+            typeof backendData.processing_time_ms === 'number'
+                ? backendData.processing_time_ms
+                : Date.now() - startedAt;
+        const modelUsed =
+            typeof backendData.model_used === 'string' && backendData.model_used
+                ? backendData.model_used
+                : 'unknown';
+
         // 4. Assemble final NutritionAnalysisResult
         const mappedResult: NutritionAnalysisResult = {
             detected_foods: detectedFoods,
             total_nutrition: totalNutrition,
             confidence_interval: confidenceInterval,
-            model_used: 'gpt-4o-mini', // default
-            processing_time_ms: 1000, // mock latency
+            model_used: modelUsed,
+            processing_time_ms: processingTimeMs,
             analysis_notes: backendData.analysis_notes || null,
             analyzed_at: new Date().toISOString()
         };
 
+        console.log(
+            `[calorie-vision] latency_ms=${processingTimeMs} foods=${detectedFoods.length} calories=${totalNutrition.calories_kcal}`
+        );
+
         return NextResponse.json(mappedResult);
 
     } catch (error) {
+        if (
+            error instanceof Error &&
+            (error.name === 'TimeoutError' || error.name === 'AbortError')
+        ) {
+            console.error('AI Calorie Vision API Timeout:', error);
+            return NextResponse.json(
+                { error: 'AI Vision servisi zaman aşımına uğradı. Lütfen tekrar deneyin.' },
+                { status: 504 }
+            );
+        }
+
         console.error('AI Calorie Vision API Error:', error);
 
         return NextResponse.json(
             {
                 error: 'AI Vision servisiyle bağlantı kurulamadı. Lütfen tekrar deneyin.',
-                details: error instanceof Error ? error.message : 'Unknown error'
             },
             { status: 500 }
         );

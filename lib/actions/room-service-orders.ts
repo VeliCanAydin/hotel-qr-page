@@ -89,22 +89,11 @@ export async function createRoomServiceOrder(
     .returning({ id: roomServiceOrders.id })
 
   revalidatePath('/dashboard/orders/room-service-orders')
+  revalidatePath('/[locale]/portal/room-service', 'page')
   return { orderId: order.id }
 }
 
-export type RoomServiceOrder = {
-  id: number
-  reservationCode: string
-  roomNumber: string
-  guestSurname: string
-  items: string
-  totalAmount: number
-  note: string
-  status: string
-  cancellationReason: string
-  cancelledBy: string
-  createdAt: Date
-}
+export type RoomServiceOrder = typeof roomServiceOrders.$inferSelect
 
 export type OrderStatus = 'confirmed' | 'on_the_way' | 'delivered' | 'cancelled'
 
@@ -115,12 +104,20 @@ export async function updateOrderStatus(
   cancelledBy: 'guest' | 'staff' = 'staff'
 ): Promise<void> {
   await requireAdmin('/dashboard/orders/room-service-orders')
+  const now = new Date()
   const [order] = await db
     .update(roomServiceOrders)
     .set({
       status,
+      ...(status === 'confirmed' ? { confirmedAt: now } : {}),
+      ...(status === 'on_the_way' ? { onTheWayAt: now } : {}),
+      ...(status === 'delivered' ? { deliveredAt: now } : {}),
       ...(status === 'cancelled'
-        ? { cancellationReason: cancellationReason ?? '', cancelledBy }
+        ? {
+            cancelledAt: now,
+            cancellationReason: cancellationReason ?? '',
+            cancelledBy,
+          }
         : {}),
     })
     .where(eq(roomServiceOrders.id, orderId))
@@ -139,6 +136,7 @@ export async function updateOrderStatus(
   }
 
   revalidatePath('/dashboard/orders/room-service-orders')
+  revalidatePath('/[locale]/portal/room-service', 'page')
 }
 
 export async function cancelGuestOrder(
@@ -168,10 +166,11 @@ export async function cancelGuestOrder(
       status: 'cancelled',
       cancellationReason: reason ?? '',
       cancelledBy: 'guest',
+      cancelledAt: new Date(),
     })
     .where(eq(roomServiceOrders.id, orderId))
 
-  revalidatePath('/portal/room-service')
+  revalidatePath('/[locale]/portal/room-service', 'page')
   revalidatePath('/dashboard/orders/room-service-orders')
   return { success: true }
 }

@@ -5,7 +5,7 @@
 **Dosinia Luxury Hotel** için QR-kod tabanlı dijital misafir deneyimi platformu. Üç yüzü var:
 
 1. **Misafir sitesi** (`/`) — QR okutan herkes: restoran menüleri, oda servisi, spa/wellness, etkinlikler, AI asistan
-2. **Misafir portalı** (`/portal`) — oda no + soyad ile giriş yapan misafirler: konaklama özeti, sipariş takibi, geri bildirim
+2. **Misafir portalı** (`/portal`) — oda no + soyad ile giriş yapan misafirler: konaklama özeti, sipariş takibi, destek talebi takibi (`/portal/requests`), geri bildirim
 3. **Admin paneli** (`/dashboard`) — personel: içerik yönetimi, siparişler, rezervasyonlar, feedback/destek, rol bazlı erişim
 
 ---
@@ -59,7 +59,7 @@ Roller: Super Admin (her şey), Content Manager, Service Manager, Guest Relation
 app/
 ├── [locale]/          # Misafir yüzeyleri — locale URL segmenti (en/tr/de/ru)
 │   ├── (main)/        # Public misafir sitesi
-│   ├── (guest)/portal/# Girişli misafir portalı (portal/layout.tsx requireGuestReservation ile korur)
+│   ├── (guest)/portal/# Girişli misafir portalı (portal/layout.tsx requireGuestReservation ile korur) — /portal, /portal/room-service, /portal/requests, /portal/feedback
 │   └── (auth)/login/  # Misafir + personel giriş
 ├── (admin)/dashboard/ # Admin panel (LOCALE'SİZ): content/, services/, orders/, events/, guests/, settings/
 └── api/               # TÜM API route'ları (locale'siz): admin export'lar, ai-chat, guest-context, upload, blob-image, allergens vb.
@@ -80,6 +80,10 @@ lib/
 ├── reservations.ts    # Misafir login/oturum lookup'ları + React.cache session helper'ları (server-only, action DEĞİL)
 ├── push.ts            # Web push gönderici — VAPID + subscription temizliği (server-only, action DEĞİL)
 ├── push-messages.ts   # 4 dilli push metinleri — rezervasyonun locale kolonuyla seçilir (server-only, action DEĞİL)
+├── guest-session.ts   # Aktif misafir oturum yardımcıları
+├── image-validation.ts# Magic-byte görsel doğrulama (/api/upload, /api/support-upload, /api/calorie-vision)
+├── metrics.ts         # NPS hesaplama ve feedback takip/açık sipariş durum yardımcıları
+├── __tests__/         # Bun unit testleri (bun test)
 ├── i18n-entities.ts   # TRANSLATABLE_ENTITIES — çevrilebilir tablo/alan kaydı (TEK KAYNAK, client-safe sabit)
 ├── translations.ts    # content_translations okuma/silme/kopyalama helper'ları (server-only, action DEĞİL)
 ├── queries/           # Admin/portal RSC okuma sorguları (server-only, 'use server' DEĞİL; mutasyon yok)
@@ -183,6 +187,7 @@ Diller: `en` (temel/fallback), `tr`, `de`, `ru` — tek kaynak `LOCALES` (`i18n/
 ```bash
 bun run dev        # Turbopack dev server (localhost:3000)
 bun run build      # Production build
+bun test           # Birim testleri (lib/__tests__/)
 bun run db:push    # schema.ts → Neon (şema değişikliği akışı)
 bun run db:seed    # Seed (dikkat: bazı tabloları sıfırlar)
 bun run db:studio  # Drizzle Studio

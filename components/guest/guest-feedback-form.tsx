@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { toast } from 'sonner'
 import {
   Star,
   BrushCleaning,
@@ -15,8 +16,8 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
-import { Slider } from '@/components/ui/slider'
 import { Label } from '@/components/ui/label'
+import { createGuestFeedback } from '@/lib/actions/feedback'
 
 const CATEGORIES = [
   { key: 'cleanliness', icon: BrushCleaning },
@@ -25,14 +26,29 @@ const CATEGORIES = [
   { key: 'food', icon: UtensilsCrossed },
 ] as const
 
+type CategoryKey = (typeof CATEGORIES)[number]['key']
+type CategoryRatings = Record<CategoryKey, number | null>
+
+const EMPTY_CATEGORIES: CategoryRatings = {
+  cleanliness: null,
+  staff: null,
+  comfort: null,
+  food: null,
+}
+
 function StarRating({
   value,
   onChange,
+  size = 'lg',
+  allowClear = false,
 }: {
-  value: number
+  value: number | null
   onChange: (v: number) => void
+  size?: 'lg' | 'sm'
+  allowClear?: boolean
 }) {
   const [hover, setHover] = useState(0)
+  const activeValue = hover || value || 0
 
   return (
     <div className="flex gap-1">
@@ -40,7 +56,11 @@ function StarRating({
         <button
           key={star}
           type="button"
-          className="size-10 transition-transform hover:scale-110 active:scale-95"
+          aria-pressed={allowClear ? value === star : undefined}
+          className={cn(
+            'transition-transform hover:scale-110 active:scale-95',
+            size === 'lg' ? 'size-10' : 'size-6'
+          )}
           onMouseEnter={() => setHover(star)}
           onMouseLeave={() => setHover(0)}
           onClick={() => onChange(star)}
@@ -48,7 +68,7 @@ function StarRating({
           <Star
             className={cn(
               'w-full h-full transition-colors',
-              (hover || value) >= star
+              activeValue >= star
                 ? 'fill-yellow-400 text-yellow-400'
                 : 'text-muted-foreground/30'
             )}
@@ -62,28 +82,63 @@ function StarRating({
 export function GuestFeedbackForm({
   guestName,
   roomNumber,
+  stayFrom,
+  stayTo,
 }: {
   guestName: string
   roomNumber: string
+  stayFrom?: string
+  stayTo?: string
 }) {
   const t = useTranslations('portal')
+  const tErrors = useTranslations('errors')
   const [overall, setOverall] = useState(0)
-  const [categories, setCategories] = useState({
-    cleanliness: 3,
-    staff: 3,
-    comfort: 3,
-    food: 3,
-  })
+  const [categories, setCategories] = useState<CategoryRatings>(EMPTY_CATEGORIES)
   const [comment, setComment] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (overall === 0 || submitting) return
+
     setSubmitting(true)
-    await new Promise((r) => setTimeout(r, 1200))
-    setSubmitting(false)
-    setSubmitted(true)
+    try {
+      const result = await createGuestFeedback({
+        guestName,
+        roomNumber,
+        stayFrom,
+        stayTo,
+        overallRating: overall,
+        cleanlinessRating: categories.cleanliness,
+        staffRating: categories.staff,
+        comfortRating: categories.comfort,
+        valueRating: null,
+        foodRating: categories.food,
+        positive: overall >= 4 ? comment : '',
+        negative: overall <= 3 ? comment : '',
+        npsScore: null,
+        consent: false,
+      })
+
+      if ('error' in result) {
+        toast.error(tErrors.has(result.error) ? tErrors(result.error) : tErrors('generic'))
+        return
+      }
+
+      setSubmitted(true)
+    } catch {
+      toast.error(tErrors('generic'))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleReset = () => {
+    setOverall(0)
+    setCategories(EMPTY_CATEGORIES)
+    setComment('')
+    setSubmitted(false)
   }
 
   if (submitted) {
@@ -99,7 +154,7 @@ export function GuestFeedbackForm({
               {t('thankYouDesc')}
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => setSubmitted(false)}>
+          <Button variant="outline" size="sm" onClick={handleReset}>
             {t('submitAnother')}
           </Button>
         </CardContent>
@@ -133,27 +188,33 @@ export function GuestFeedbackForm({
               <CardTitle className="text-base">{t('rateByCategory')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {CATEGORIES.map(({ key, icon: Icon }) => (
-                <div key={key} className="flex items-center gap-4">
-                  <div className="flex items-center gap-2 w-36 shrink-0">
-                    <Icon className="size-4 text-muted-foreground" />
-                    <span className="text-sm">{t(`fbCategories.${key}`)}</span>
+              {CATEGORIES.map(({ key, icon: Icon }) => {
+                const value = categories[key]
+                return (
+                  <div key={key} className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Icon className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="text-sm truncate">{t(`fbCategories.${key}`)}</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <StarRating
+                        size="sm"
+                        allowClear
+                        value={value}
+                        onChange={(star) =>
+                          setCategories((prev) => ({
+                            ...prev,
+                            [key]: prev[key] === star ? null : star,
+                          }))
+                        }
+                      />
+                      <span className="text-xs font-medium text-muted-foreground w-6 text-right tabular-nums">
+                        {value ? `${value}/5` : '—'}
+                      </span>
+                    </div>
                   </div>
-                  <Slider
-                    value={[categories[key as keyof typeof categories]]}
-                    onValueChange={([v]) =>
-                      setCategories((prev) => ({ ...prev, [key]: v }))
-                    }
-                    min={1}
-                    max={5}
-                    step={1}
-                    className="flex-1"
-                  />
-                  <span className="text-sm font-semibold w-4 text-center">
-                    {categories[key as keyof typeof categories]}
-                  </span>
-                </div>
-              ))}
+                )
+              })}
             </CardContent>
           </Card>
 

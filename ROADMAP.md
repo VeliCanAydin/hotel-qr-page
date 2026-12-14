@@ -69,3 +69,33 @@ Her biri kendi başına mini proje; başlamadan önce ayrıca tasarım konuşmas
   siliyor; push servisi 404/410 dönen endpoint'ler otomatik temizleniyor.
 - [ ] **Folyo/harcama özeti + express checkout** — önce sistem-içi harcamaların (oda servisi)
   özeti, tam sürüm PMS entegrasyonuna bağlı.
+
+---
+
+## Tamamlanan Stabilizasyon & Operasyon İyileştirmeleri
+
+Fazlara paralel olarak tamamlanan kalite, güvenlik ve operasyon geliştirmeleri:
+
+- [x] **Portal feedback DB kalıcılığı** — `/portal/feedback` ve `/feedback` formları
+  `createGuestFeedback` ile `guest_feedbacks` tablosuna yazılıyor; portalda aktif
+  rezervasyon bilgileri (misafir adı, oda no, konaklama tarihleri) otomatik dolduruluyor
+  ve NPS + kategori puanları saklanıyor.
+- [x] **Misafir talep takibi (`/portal/requests`)** — girişli misafirler kendi
+  destek/şikayet taleplerini, durum rozetlerini (`open` / `in-progress` / `resolved`) ve
+  personel yanıtlarını portaldan takip edebiliyor.
+- [x] **Admin feedback follow-up akışı** — `guest_feedbacks` üzerinde `staffResponse`,
+  `staffActionNote`, `staffResponseBy` ve `staffResponseAt` alanlarıyla admin panelinden
+  aksiyon alma ve takip bekleyen düşük puan/negatif yorumları filtreleme.
+- [x] **Operasyonel dashboard KPI'ları + sidebar rozetleri** — `getOperationalOverview`
+  ile izin-duyarlı canlı KPI kartları (aktif oda servisi, açık destek talepleri, in-house
+  misafirler, NPS ve takip bekleyen feedback) ve sidebar'da bekleyen/açık sayım rozetleri.
+- [x] **SLA zaman damgaları + `reservationCode` attribution + DB indeksleri** —
+  `room_service_orders` (`confirmedAt`, `onTheWayAt`, `deliveredAt`, `cancelledAt`) ve
+  `guest_support_requests` (`firstResponseAt`, `resolvedAt`) için SLA zaman damgaları;
+  feedback ve destek kayıtlarında `reservationCode` eşlemesi; sık sorgulanan kolonlarda
+  PostgreSQL indeksleri.
+- [x] **Calorie-vision & upload sertleştirmesi** — `lib/image-validation.ts` üzerinden
+  magic-byte görsel doğrulama (`/api/upload`, `/api/support-upload`, `/api/calorie-vision`),
+  `/api/calorie-vision` için oturum doğrulaması ve `public/` görsel optimizasyonu.
+- [x] **`bun test` birim test paketi** — `lib/__tests__/` altında çekirdek yardımcıların
+  otomatik birim testleri.

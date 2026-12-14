@@ -36,13 +36,16 @@ export function NavMain({
     items?: {
       title: string
       url: string
+      badge?: number
     }[]
   }[]
 }) {
   const pathname = usePathname()
   const [openGroups, setOpenGroups] = React.useState<Record<string, boolean>>({})
+  const [prevPathname, setPrevPathname] = React.useState(pathname)
 
-  React.useEffect(() => {
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname)
     setOpenGroups((prev) => {
       const next = { ...prev }
 
@@ -56,7 +59,7 @@ export function NavMain({
 
       return next
     })
-  }, [items, pathname])
+  }
 
   return (
     <SidebarGroup>
@@ -78,12 +81,17 @@ export function NavMain({
           }
 
           const groupIsActive = item.items.some((subItem) => isPathActive(pathname, subItem.url))
+          const isOpen = openGroups[item.title] ?? groupIsActive ?? item.isActive ?? false
+          const groupBadge = item.items.reduce(
+            (sum, subItem) => sum + (subItem.badge && subItem.badge > 0 ? subItem.badge : 0),
+            0
+          )
 
           return (
             <Collapsible
               key={item.title}
               asChild
-              open={openGroups[item.title] ?? groupIsActive ?? item.isActive ?? false}
+              open={isOpen}
               onOpenChange={(open) =>
                 setOpenGroups((prev) => ({
                   ...prev,
@@ -96,8 +104,19 @@ export function NavMain({
                 <CollapsibleTrigger asChild>
                   <SidebarMenuButton tooltip={item.title} isActive={groupIsActive}>
                     {item.icon && <item.icon />}
-                    <span>{item.title}</span>
-                    <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                    <span className="truncate">{item.title}</span>
+                    {!isOpen && groupBadge > 0 ? (
+                      <span className="ml-auto shrink-0 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-300 group-data-[collapsible=icon]:hidden">
+                        {groupBadge}
+                      </span>
+                    ) : null}
+                    <ChevronRight
+                      className={
+                        !isOpen && groupBadge > 0
+                          ? "transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90"
+                          : "ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90"
+                      }
+                    />
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
@@ -106,7 +125,12 @@ export function NavMain({
                       <SidebarMenuSubItem key={subItem.title}>
                         <SidebarMenuSubButton asChild isActive={isPathActive(pathname, subItem.url)}>
                           <Link href={subItem.url}>
-                            <span>{subItem.title}</span>
+                            <span className="truncate">{subItem.title}</span>
+                            {subItem.badge && subItem.badge > 0 ? (
+                              <span className="ml-auto shrink-0 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-300">
+                                {subItem.badge}
+                              </span>
+                            ) : null}
                           </Link>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>

@@ -428,7 +428,18 @@
     "tabs": {
       "myStay": "Mein Aufenthalt",
       "roomService": "Zimmerservice",
+      "requests": "Meine Anfragen",
       "feedback": "Feedback"
+    },
+    "noRequests": "Noch keine Anfragen",
+    "noRequestsDesc": "Ihre Support- und Schnellanfragen werden hier angezeigt.",
+    "newRequest": "Neue Anfrage",
+    "viewRequests": "Anfragen ansehen",
+    "hotelResponse": "Antwort des Hotels",
+    "requestStatus": {
+      "open": "Offen",
+      "inProgress": "In Bearbeitung",
+      "resolved": "Gelöst"
     },
     "noOrders": "Noch keine Bestellungen",
     "noOrdersDesc": "Ihre Zimmerservice-Bestellungen erscheinen hier, sobald Sie welche aufgeben.",
@@ -565,6 +576,7 @@
     "descriptionPlaceholder": "Was ist passiert, wo und seit wann...",
     "photo": "Foto",
     "photoRequired": "(erforderlich — hilft uns, es schneller zu beheben)",
+    "photoOptional": "(optional — hilft uns bei einer schnelleren Lösung)",
     "changePhoto": "Foto ändern",
     "addPhoto": "Foto hinzufügen",
     "takePhoto": "Foto aufnehmen",
