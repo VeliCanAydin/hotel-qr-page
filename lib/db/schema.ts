@@ -1,4 +1,4 @@
-import { boolean, index, integer, pgTable, real, serial, text, time, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
+import { boolean, index, integer, pgTable, primaryKey, real, serial, text, time, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 
 export const hotelInfo = pgTable('hotel_info', {
   id: integer('id').primaryKey().default(1),
@@ -416,4 +416,40 @@ export const adminNotifications = pgTable('admin_notifications', {
   sentCount: integer('sent_count').notNull().default(0),   // devices actually delivered to
   sentBy: text('sent_by').notNull().default(''),           // admin email
   createdAt: timestamp('created_at').defaultNow().notNull(),
+})
+
+export const adminPushSubscriptions = pgTable('admin_push_subscriptions', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references(() => adminUsers.id, { onDelete: 'cascade' }),
+  roleName: text('role_name').notNull(),
+  endpoint: text('endpoint').notNull().unique(),
+  p256dh: text('p256dh').notNull(),
+  auth: text('auth').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => [
+  index('admin_push_subscriptions_user_id_idx').on(table.userId),
+  index('admin_push_subscriptions_role_name_idx').on(table.roleName),
+])
+
+// Write-time daily rollup table for privacy-safe QR scans, module views,
+// conversion funnels, AI topic counts, and AI/calorie cost & latency tracking.
+// Zero PII, zero raw event bloat, zero rollup cron needed.
+export const analyticsDailyMetrics = pgTable('analytics_daily_metrics', {
+  date: text('date').notNull(),                          // YYYY-MM-DD (Europe/Istanbul)
+  metricType: text('metric_type').notNull(),             // 'qr_scan' | 'module_view' | 'funnel' | 'ai_topic' | 'ai_usage' | 'calorie_usage'
+  dimension: text('dimension').notNull(),                // allowlisted slug, e.g. 'src:pool-bar', 'rs_cart_add'
+  locale: text('locale').notNull().default('all'),       // 'en' | 'tr' | 'de' | 'ru' | 'all'
+  count: integer('count').notNull().default(0),
+  valueSum: real('value_sum').notNull().default(0),
+}, (table) => [
+  primaryKey({ columns: [table.date, table.metricType, table.dimension, table.locale] }),
+  index('analytics_daily_metrics_type_date_idx').on(table.metricType, table.date),
+])
+
+// Small key-value store for operational metadata: cron heartbeats
+// ('cron:event-reminders') and cached weekly AI summaries ('weekly-ai-summary:YYYY-Www').
+export const systemMeta = pgTable('system_meta', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })

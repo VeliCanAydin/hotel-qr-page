@@ -8,7 +8,7 @@ import { cookies } from 'next/headers'
 import { after } from 'next/server'
 import { eq, inArray } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
-import { sendPushToReservation } from '@/lib/push'
+import { sendPushToAdminRoles, sendPushToReservation } from '@/lib/push'
 import { orderStatusPush } from '@/lib/push-messages'
 
 export type OrderItem = {
@@ -87,6 +87,14 @@ export async function createRoomServiceOrder(
       status: 'pending',
     })
     .returning({ id: roomServiceOrders.id })
+
+  after(async () => {
+    await sendPushToAdminRoles(['Super Admin', 'Service Manager'], {
+      title: 'New Room Service Order',
+      body: `Room ${reservation.roomNumber} · $${totalAmount.toFixed(2)}`,
+      url: '/dashboard/orders/room-service-orders',
+    })
+  })
 
   revalidatePath('/dashboard/orders/room-service-orders')
   revalidatePath('/[locale]/portal/room-service', 'page')

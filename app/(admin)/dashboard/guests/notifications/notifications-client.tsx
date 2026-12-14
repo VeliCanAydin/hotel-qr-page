@@ -40,6 +40,7 @@ const LOCALE_LABELS: Record<Locale, string> = {
 
 const DESTINATIONS: { value: string; label: string }[] = [
   { value: "/portal",              label: "Guest Portal"     },
+  { value: "/portal/requests",     label: "My Requests"      },
   { value: "/events",              label: "Events"           },
   { value: "/portal/room-service", label: "Room Service"     },
   { value: "/restaurants",         label: "Restaurants"      },
@@ -56,6 +57,25 @@ const EMPTY_TEXTS: Record<Locale, NotificationText> = {
   ru: { title: "", body: "" },
 }
 
+const RECOVERY_TEXTS: Record<Locale, NotificationText> = {
+  en: {
+    title: "We're here to make it right",
+    body: "Thank you for sharing your feedback with us. Our Guest Relations team would love to assist you right away and ensure the rest of your stay is wonderful.",
+  },
+  tr: {
+    title: "Size hemen yardımcı olmak isteriz",
+    body: "Geri bildiriminiz için teşekkür ederiz. Misafir İlişkileri ekibimiz konaklamanızın geri kalanını kusursuz kılmak için size hemen destek olmaya hazır.",
+  },
+  de: {
+    title: "Wir möchten es wiedergutmachen",
+    body: "Vielen Dank für Ihr Feedback. Unser Guest-Relations-Team hilft Ihnen gerne sofort weiter, damit Ihr restlicher Aufenthalt wunderbar wird.",
+  },
+  ru: {
+    title: "Мы готовы помочь прямо сейчас",
+    body: "Благодарим за ваш отзыв. Наша служба по работе с гостями готова немедленно помочь вам и сделать остаток вашего отдыха безупречным.",
+  },
+}
+
 function formatDateTime(date: Date): string {
   return new Date(date).toLocaleString("en-GB", {
     day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
@@ -65,15 +85,27 @@ function formatDateTime(date: Date): string {
 export default function NotificationsClient({
   initialRecipients,
   initialHistory,
+  initialTarget,
+  initialPreset,
 }: {
   initialRecipients: NotificationRecipient[]
   initialHistory: SentNotification[]
+  initialTarget?: string
+  initialPreset?: string
 }) {
+  const isRecovery = initialPreset === "recovery"
+  const resolvedInitialTarget =
+    initialTarget && initialRecipients.some((r) => r.reservationCode === initialTarget)
+      ? initialTarget
+      : "all"
+
   const [history, setHistory] = useState(initialHistory)
-  const [target, setTarget] = useState("all")
-  const [destination, setDestination] = useState("/portal")
+  const [target, setTarget] = useState(resolvedInitialTarget)
+  const [destination, setDestination] = useState(isRecovery ? "/portal/requests" : "/portal")
   const [customPath, setCustomPath] = useState("")
-  const [texts, setTexts] = useState(EMPTY_TEXTS)
+  const [texts, setTexts] = useState<Record<Locale, NotificationText>>(
+    isRecovery ? RECOVERY_TEXTS : EMPTY_TEXTS
+  )
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [isSending, setIsSending] = useState(false)
 

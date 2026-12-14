@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { trackEvent } from "@/lib/client-analytics";
 
 type ServiceCardProps = {
     data: {
@@ -35,6 +36,19 @@ type ServiceCardProps = {
 export default function ServiceCard({ data, contactPhone, contactWhatsapp }: ServiceCardProps) {
     const [isReservationOpen, setIsReservationOpen] = useState(false);
     const t = useTranslations("serviceCard");
+
+    const trackSpaFunnel = (step: "spa_detail" | "spa_reserve_open" | "spa_contact_click") => {
+        if (typeof window !== "undefined" && /\/spa(\/|$)/.test(window.location.pathname)) {
+            trackEvent("funnel", step);
+        }
+    };
+
+    const handleReservationOpenChange = (open: boolean) => {
+        setIsReservationOpen(open);
+        if (open) {
+            trackSpaFunnel("spa_reserve_open");
+        }
+    };
     
     return (
         <div className="overflow-hidden">
@@ -59,7 +73,7 @@ export default function ServiceCard({ data, contactPhone, contactWhatsapp }: Ser
                 <h1 className="font-bold text-lg">{data.title}</h1>
                 <p className="text-muted-foreground">{data.description}</p>
                 
-                <Drawer>
+                <Drawer onOpenChange={(open) => { if (open) trackSpaFunnel("spa_detail"); }}>
                     <DrawerTrigger asChild>
                         <Button variant="default" className="rounded-3xl font-bold px-5">
                             {t("details")}
@@ -100,7 +114,7 @@ export default function ServiceCard({ data, contactPhone, contactWhatsapp }: Ser
                                 <Button
                                     variant="default"
                                     className="w-full sm:flex-1 rounded-3xl font-bold"
-                                    onClick={() => setIsReservationOpen(true)}
+                                    onClick={() => handleReservationOpenChange(true)}
                                 >
                                     {t("makeReservation")}
                                 </Button>
@@ -115,7 +129,7 @@ export default function ServiceCard({ data, contactPhone, contactWhatsapp }: Ser
                 </Drawer>
 
                 {/* Reservation Drawer */}
-                <Drawer open={isReservationOpen} onOpenChange={setIsReservationOpen}>
+                <Drawer open={isReservationOpen} onOpenChange={handleReservationOpenChange}>
                     <DrawerContent>
                         <DrawerHeader>
                             <DrawerTitle>{t("reserveTitle", { name: data.title })}</DrawerTitle>
@@ -125,7 +139,11 @@ export default function ServiceCard({ data, contactPhone, contactWhatsapp }: Ser
                         </DrawerHeader>
                         <div className="px-4 space-y-3">
                             {contactPhone && (
-                                <a href={`tel:${contactPhone.replace(/\D/g, "")}`} className="block">
+                                <a
+                                    href={`tel:${contactPhone.replace(/\D/g, "")}`}
+                                    className="block"
+                                    onClick={() => trackSpaFunnel("spa_contact_click")}
+                                >
                                     <Button className="w-full rounded-3xl font-bold">
                                         <Phone className="h-4 w-4 mr-2" />
                                         {t("callReception", { phone: contactPhone })}
@@ -138,6 +156,7 @@ export default function ServiceCard({ data, contactPhone, contactWhatsapp }: Ser
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="block"
+                                    onClick={() => trackSpaFunnel("spa_contact_click")}
                                 >
                                     <Button variant="outline" className="w-full rounded-3xl font-bold">
                                         <MessageCircleMore className="h-4 w-4 mr-2" />

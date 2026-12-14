@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { setRequestLocale } from 'next-intl/server'
 import Header from "@/components/header";
 import FooterWrapper from "@/components/footer-wrapper";
+import AnalyticsTracker from "@/components/analytics-tracker";
 import { verifyGuestToken, GUEST_SESSION_COOKIE } from '@/lib/auth'
 import { findActiveReservation } from '@/lib/reservations'
 
@@ -42,6 +43,9 @@ export default async function MainLayout({
 
   return (
     <div className="flex min-h-screen flex-col">
+      <Suspense fallback={null}>
+        <AnalyticsTracker />
+      </Suspense>
       <Suspense fallback={<Header />}>
         <SessionHeader />
       </Suspense>

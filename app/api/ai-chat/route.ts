@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { LOCALES, type Locale } from '@/i18n/routing';
 import { verifySession } from '@/lib/auth';
+import { classifyAiTopic } from '@/lib/analytics';
+import { recordAnalyticsMetrics } from '@/lib/analytics-store';
 
 const MAX_MESSAGE_LENGTH = 2000;
 // Yanıt stream edildiği için timeout yalnızca bağlantı kurulumunu (ilk byte'a kadar) korur.
@@ -16,9 +18,10 @@ const REPLY_LANGUAGE_INSTRUCTION: Record<Exclude<Locale, 'en'>, string> = {
 
 // Upstream NDJSON akışını değiştirmeden geçirir; yalnızca "final" satırını
 // yakalayıp maliyet logu atar (şimdilik tek gözlemlenebilirlik noktası bu log).
-function createCostLoggingPassthrough() {
+function createCostLoggingPassthrough(message: string, locale: Locale) {
     const decoder = new TextDecoder();
     let buffer = '';
+    const pendingWrites: Promise<void>[] = [];
 
     const inspectLine = (line: string) => {
         if (!line.trim()) return;
@@ -28,8 +31,20 @@ function createCostLoggingPassthrough() {
                 console.log(
                     `[ai-chat] session=${event.session_id} tokens=${event.tokens_used} cost_usd=${event.cost_usd} latency_ms=${event.latency_ms}`
                 );
+                pendingWrites.push(
+                    recordAnalyticsMetrics([
+                        { metricType: 'ai_topic', dimension: classifyAiTopic(message), locale, count: 1, valueSum: 0 },
+                        { metricType: 'ai_usage', dimension: 'cost_usd', locale, count: 1, valueSum: Number(event.cost_usd) || 0 },
+                        { metricType: 'ai_usage', dimension: 'latency_ms', locale, count: 1, valueSum: Number(event.latency_ms) || 0 },
+                    ])
+                );
             } else if (event.type === 'error') {
                 console.error('[ai-chat] upstream stream error event:', event.content);
+                pendingWrites.push(
+                    recordAnalyticsMetrics([
+                        { metricType: 'ai_usage', dimension: 'error', locale, count: 1, valueSum: 0 },
+                    ])
+                );
             }
         } catch {
             // Log satırı parse edilemese de akış bozulmamalı.
@@ -44,8 +59,11 @@ function createCostLoggingPassthrough() {
             buffer = lines.pop() ?? '';
             lines.forEach(inspectLine);
         },
-        flush() {
+        async flush() {
             inspectLine(buffer);
+            if (pendingWrites.length > 0) {
+                await Promise.allSettled(pendingWrites);
+            }
         },
     });
 }
@@ -122,7 +140,7 @@ export async function POST(request: NextRequest) {
         }
 
         // NDJSON akışını frontend'e olduğu gibi ilet.
-        return new Response(response.body.pipeThrough(createCostLoggingPassthrough()), {
+        return new Response(response.body.pipeThrough(createCostLoggingPassthrough(message, locale)), {
             headers: {
                 'Content-Type': 'application/x-ndjson; charset=utf-8',
                 'Cache-Control': 'no-store',

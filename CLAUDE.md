@@ -151,7 +151,7 @@ Diller: `en` (temel/fallback), `tr`, `de`, `ru` — tek kaynak `LOCALES` (`i18n/
 
 **Sayfa deseni:** `page.tsx` (server, data fetch + `force-dynamic` gerekiyorsa) → `*-client.tsx` (`'use client'`, local state + optimistic update + `toast.promise` + shadcn Dialog formlar).
 
-**Operasyonel ekranlar** (orders, support-requests): `useAutoRefresh(30_000)` + yeni kayıt toast bildirimi (görülen id'ler ref'te tutulur).
+**Operasyonel ekranlar** (orders, support-requests): `useAutoRefresh()` (60sn + sekme odak tazeleme) + yeni kayıt toast bildirimi + personel Web Push bildirimleri (`AdminPushToggle`).
 
 ### Yeni admin sayfası checklist'i
 
@@ -175,10 +175,11 @@ Diller: `en` (temel/fallback), `tr`, `de`, `ru` — tek kaynak `LOCALES` (`i18n/
 - **AI Chat:** `POST /api/ai-chat` → `AI_BACKEND_URL` env'deki dış servise proxy
 - **Kalori takibi:** `POST /api/calorie-vision` → `CALORIE_API_URL`
 - **Görseller:** Vercel Blob (private) → `/api/blob-image` proxy'siyle servis edilir; Unsplash remote pattern
-- **Web Push:** `web-push` + VAPID — gönderim `lib/push.ts` (server-only, action DEĞİL), subscription action'ları `lib/actions/push-subscriptions.ts`, service worker `public/sw.js` (yalnız push), misafir izin kartı portal ana sayfasında
+- **Web Push:** `web-push` + VAPID — gönderim `lib/push.ts` (server-only, action DEĞİL; misafir + `sendPushToAdminRoles` personel bildirimleri), subscription action'ları `lib/actions/push-subscriptions.ts` ve `lib/actions/admin-push-subscriptions.ts`, service worker `public/sw.js` (yalnız push), misafir izin kartı portal ana sayfasında, personel izin anahtarı admin üst barında (`AdminPushToggle`)
+- **Analitik & Insights (`/dashboard/insights`):** harici SaaS olmadan `analytics_daily_metrics` günlük write-time rollup tablosu + `POST /api/analytics/collect` (`ANALYTICS_ENABLED=false` kill-switch'li) + PPR-güvenli `<AnalyticsTracker />` (`<Suspense>` içinde). Hibrit haftalık özet için opsiyonel `GEMINI_API_KEY` veya `OPENAI_API_KEY` (PII gönderilmez, `system_meta`'da haftalık cache). Cron heartbeat'i ve sistem sağlığı Super Admin için `/dashboard/settings/access-control` altında.
 - **Etkinlik push'ları:** yeni etkinlik oluşturulunca `createEvent` tüm aktif (in-house) misafirlere kendi dillerinde duyuru yollar (`sendPushToActiveGuests`). Başlamadan ≤60 dk önce hatırlatma: dış zamanlayıcı (cron-job.org, 15 dk'da bir — Hobby plan Vercel Cron'u günde 1 ile sınırladığı için) → `GET /api/cron/event-reminders` (`CRON_SECRET` Bearer auth, fail-closed). Mükerrer koruması `events.reminder_sent_at`; `updateEvent` tarih/saat değişince sıfırlar. Hatırlatma metinleri `content_translations`'taki event çevirilerini kullanır.
 
-`.env.local` anahtarları: `DATABASE_URL`, `JWT_SECRET`, `BLOB_READ_WRITE_TOKEN`, `AI_BACKEND_URL`, `CALORIE_API_URL`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET` (+ seed için `SEED_ADMIN_PASSWORD`, `SEED_STAFF_PASSWORD`)
+`.env.local` anahtarları: `DATABASE_URL`, `JWT_SECRET`, `BLOB_READ_WRITE_TOKEN`, `AI_BACKEND_URL`, `CALORIE_API_URL`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET` (+ opsiyonel: `GEMINI_API_KEY` veya `OPENAI_API_KEY`, `ANALYTICS_ENABLED`, seed için `SEED_ADMIN_PASSWORD`, `SEED_STAFF_PASSWORD`)
 
 ---
 

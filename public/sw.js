@@ -31,12 +31,18 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const url = event.notification.data?.url || '/portal'
+  const isDashboard = url.startsWith('/dashboard')
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
-        // Portal URLs carry a locale prefix (/en/portal, /tr/portal, ...).
-        if (/^(\/[a-z]{2})?\/portal(\/|$)/.test(new URL(client.url).pathname) && 'focus' in client) {
+        if (!('focus' in client)) continue
+        const pathname = new URL(client.url).pathname
+        // Staff notifications target /dashboard; portal URLs carry a locale prefix (/en/portal, /tr/portal, ...).
+        const matches = isDashboard
+          ? pathname.startsWith('/dashboard')
+          : /^(\/[a-z]{2})?\/portal(\/|$)/.test(pathname)
+        if (matches) {
           client.navigate(url)
           return client.focus()
         }

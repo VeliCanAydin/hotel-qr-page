@@ -7,7 +7,7 @@
 import { NextResponse } from 'next/server'
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { events } from '@/lib/db/schema'
+import { events, systemMeta } from '@/lib/db/schema'
 import { nowHotelMinutes, toHotelDateISO, todayISO } from '@/lib/dates'
 import { sendPushToActiveGuests, type PushPayload } from '@/lib/push'
 import { eventReminderPush } from '@/lib/push-messages'
@@ -16,6 +16,32 @@ import { LOCALES } from '@/i18n/routing'
 
 const REMINDER_LEAD_MINUTES = 60
 const DAY_MINUTES = 24 * 60
+
+async function recordCronHeartbeat(sentCount: number): Promise<void> {
+  try {
+    const now = new Date()
+    const value = JSON.stringify({
+      lastRunAt: now.toISOString(),
+      sentCount,
+    })
+    await db
+      .insert(systemMeta)
+      .values({
+        key: 'cron:event-reminders',
+        value,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: systemMeta.key,
+        set: {
+          value,
+          updatedAt: now,
+        },
+      })
+  } catch (err) {
+    console.error('[cron/event-reminders] heartbeat write failed:', err)
+  }
+}
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET
@@ -41,7 +67,10 @@ export async function GET(request: Request) {
     return untilStart > 0 && untilStart <= REMINDER_LEAD_MINUTES
   })
 
-  if (due.length === 0) return NextResponse.json({ sent: 0 })
+  if (due.length === 0) {
+    await recordCronHeartbeat(0)
+    return NextResponse.json({ sent: 0 })
+  }
 
   // Guests see the event title/location in their language when the admin has
   // entered translations; otherwise the English base inside a localized sentence.
@@ -68,5 +97,6 @@ export async function GET(request: Request) {
     await db.update(events).set({ reminderSentAt: new Date() }).where(eq(events.id, event.id))
   }
 
+  await recordCronHeartbeat(due.length)
   return NextResponse.json({ sent: due.length, eventIds: due.map((event) => event.id) })
 }

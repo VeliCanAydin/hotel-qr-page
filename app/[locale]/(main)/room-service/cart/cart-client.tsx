@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl';
 import { Link, useRouter } from '@/i18n/navigation';
 import { createRoomServiceOrder } from '@/lib/actions/room-service-orders';
 import type { OrderItem } from '@/lib/actions/room-service-orders';
+import { trackEvent } from '@/lib/client-analytics';
 
 interface CartClientProps {
   isLoggedIn: boolean;
@@ -28,6 +29,7 @@ export default function CartClient({ isLoggedIn }: CartClientProps) {
   const tErrors = useTranslations('errors');
 
   const handlePlaceOrder = async () => {
+    trackEvent('funnel', 'rs_checkout_click');
     setIsSubmitting(true);
     setOrderError('');
     const orderItems: OrderItem[] = items.map((item) => ({

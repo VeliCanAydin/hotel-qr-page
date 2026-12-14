@@ -4,7 +4,7 @@ import 'server-only'
 import webpush from 'web-push'
 import { and, eq, gte, inArray, lte, ne } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { pushSubscriptions, reservations } from '@/lib/db/schema'
+import { adminPushSubscriptions, pushSubscriptions, reservations } from '@/lib/db/schema'
 import { todayISO } from '@/lib/dates'
 
 export type PushPayload = {
@@ -144,6 +144,56 @@ export async function sendPushToActiveGuests(
     return sent
   } catch (err) {
     console.error('[push] sendPushToActiveGuests failed:', err)
+    return 0
+  }
+}
+
+/** Sends a staff alert to every subscribed device belonging to the given admin
+ *  roles. Never throws — push is a best-effort side effect. Expired
+ *  subscriptions (404/410 from the push service) are pruned. Returns the
+ *  number of devices the notification was actually delivered to. */
+export async function sendPushToAdminRoles(
+  roleNames: string[],
+  payload: PushPayload
+): Promise<number> {
+  try {
+    if (!ensureVapid() || !roleNames.length) return 0
+
+    const subscriptions = await db
+      .select()
+      .from(adminPushSubscriptions)
+      .where(inArray(adminPushSubscriptions.roleName, roleNames))
+    if (!subscriptions.length) return 0
+
+    const body = JSON.stringify(payload)
+    const gone: number[] = []
+    let sent = 0
+
+    await Promise.allSettled(
+      subscriptions.map(async (sub) => {
+        try {
+          await webpush.sendNotification(
+            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+            body
+          )
+          sent++
+        } catch (err) {
+          const statusCode = (err as { statusCode?: number }).statusCode
+          if (statusCode === 404 || statusCode === 410) {
+            gone.push(sub.id)
+          } else {
+            console.error(`[push] admin send failed for role ${sub.roleName}:`, err)
+          }
+        }
+      })
+    )
+
+    if (gone.length) {
+      await db.delete(adminPushSubscriptions).where(inArray(adminPushSubscriptions.id, gone))
+    }
+    return sent
+  } catch (err) {
+    console.error('[push] sendPushToAdminRoles failed:', err)
     return 0
   }
 }

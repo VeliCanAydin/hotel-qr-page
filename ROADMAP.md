@@ -99,3 +99,8 @@ Fazlara paralel olarak tamamlanan kalite, güvenlik ve operasyon geliştirmeleri
   `/api/calorie-vision` için oturum doğrulaması ve `public/` görsel optimizasyonu.
 - [x] **`bun test` birim test paketi** — `lib/__tests__/` altında çekirdek yardımcıların
   otomatik birim testleri.
+- [x] **Faz 3 — Operasyonel Zeka, Personel Push & SaaS'sız QR Analitiği (`/dashboard/insights`)** —
+  - **Action Radar & Insight → Action:** In-house servis kurtarma listesi (çıkışa kalan güne göre öncelikli, inline takip notu + ön-doldurulmuş kurtarma push'u), 14 günlük oda/kat arıza radarı ve SLA gecikme uyarıları.
+  - **Operasyon & Hibrit Haftalık Özet:** Oda servisi ciro/AOV/SLA/saatlik yoğunluk/top ürünler, destek SLA, NPS + kategori kırılımı, kopyalanabilir kural-tabanlı özet + isteğe bağlı butonla çalışan haftalık cache'li AI yorum özeti (`GEMINI_API_KEY` / `OPENAI_API_KEY`, PII gönderilmez).
+  - **Personel Web Push & Sistem Sağlığı:** Mevcut VAPID altyapısıyla yeni sipariş, şikayet ve in-house düşük puan bildirimleri (`admin_push_subscriptions`); Super Admin için cron heartbeat, AI/kalori kullanım & maliyet ve tablo boyutları kartı (`system_meta`).
+  - **SaaS'sız QR & Dönüşüm Hunisi + QR Üretici:** `analytics_daily_metrics` günlük write-time rollup tablosu (`ANALYTICS_ENABLED` kill-switch'li), PPR-güvenli `sendBeacon` batch izleyici, oda servisi & spa/restoran dönüşüm hunileri, 4 dilli kural-tabanlı AI konu takibi ve yerleşik SVG/PNG QR kod üretici.

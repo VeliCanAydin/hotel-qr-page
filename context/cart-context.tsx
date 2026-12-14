@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import type { RoomServiceItem } from '@/lib/types/room-service';
+import { trackEvent } from '@/lib/client-analytics';
 
 export interface CartItem extends RoomServiceItem {
     quantity: number;
@@ -46,6 +47,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }, [items, isLoaded]);
 
     const addToCart = (item: RoomServiceItem) => {
+        trackEvent('funnel', 'rs_cart_add');
         setItems(prevItems => {
             const existingItem = prevItems.find(i => i.id === item.id);
             if (existingItem) {

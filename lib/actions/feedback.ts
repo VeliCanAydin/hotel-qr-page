@@ -3,10 +3,12 @@
 import { eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
+import { after } from 'next/server'
 import { z } from 'zod'
 import { GUEST_SESSION_COOKIE, requireAdmin, verifyGuestToken } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { guestFeedbacks } from '@/lib/db/schema'
+import { sendPushToAdminRoles } from '@/lib/push'
 import { findActiveReservation } from '@/lib/reservations'
 
 export type GuestFeedback = typeof guestFeedbacks.$inferSelect
@@ -88,6 +90,16 @@ export async function createGuestFeedback(
       staffResponseAt: null,
       consent: data.consent,
     })
+    if (reservation && data.overallRating <= 3) {
+      after(async () => {
+        await sendPushToAdminRoles(['Super Admin', 'Guest Relations'], {
+          title: 'Service Recovery Alert',
+          body: `In-house Room ${reservation.roomNumber} rated ${data.overallRating}/5`,
+          url: '/dashboard/insights?tab=radar',
+        })
+      })
+    }
+
     revalidatePath('/dashboard/guests/feedback')
     return { ok: true }
   } catch (error) {

@@ -15,6 +15,7 @@ import {
     DrawerTrigger,
 } from "@/components/ui/drawer"
 import { Clock, Utensils, Phone, MessageCircleMore, ChevronRight } from "lucide-react";
+import { trackEvent } from "@/lib/client-analytics";
 
 export interface MealSlot {
     /** Translation key shown as label (e.g. "breakfast") */
@@ -62,6 +63,20 @@ export default function RestaurantCard({
     const router = useRouter();
     const t = useTranslations("restaurantCard");
 
+    const handleDetailsOpenChange = (open: boolean) => {
+        setIsDetailsOpen(open);
+        if (open) {
+            trackEvent("funnel", "restaurant_detail");
+        }
+    };
+
+    const handleReservationOpenChange = (open: boolean) => {
+        setIsReservationOpen(open);
+        if (open) {
+            trackEvent("funnel", "restaurant_reserve_open");
+        }
+    };
+
     return (
         <div className="flex flex-col gap-4 pb-4">
             <div className="relative w-full h-[200px] rounded-3xl overflow-hidden">
@@ -76,7 +91,7 @@ export default function RestaurantCard({
             <h2 className="text-xl font-bold">{title}</h2>
             <p className="text-base font-normal text-muted-foreground">{description}</p>
             <div className="flex flex-row gap-3">
-                <Drawer open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+                <Drawer open={isDetailsOpen} onOpenChange={handleDetailsOpenChange}>
                     <DrawerTrigger asChild>
                         <Button variant="default" className="rounded-3xl font-bold px-5">
                             {t("details")}
@@ -170,7 +185,7 @@ export default function RestaurantCard({
                                 <Button
                                     variant="outline"
                                     className="rounded-3xl font-bold"
-                                    onClick={() => setIsReservationOpen(true)}
+                                    onClick={() => handleReservationOpenChange(true)}
                                 >
                                     {t("makeReservation")}
                                 </Button>
@@ -185,7 +200,7 @@ export default function RestaurantCard({
                 </Drawer>
 
                 {/* Reservation Drawer */}
-                <Drawer open={isReservationOpen} onOpenChange={setIsReservationOpen}>
+                <Drawer open={isReservationOpen} onOpenChange={handleReservationOpenChange}>
                     <DrawerContent>
                         <DrawerHeader>
                             <DrawerTitle>{t("reserveTitle", { name: title })}</DrawerTitle>
@@ -195,7 +210,11 @@ export default function RestaurantCard({
                         </DrawerHeader>
                         <div className="px-4 space-y-3">
                             {contactPhone && (
-                                <a href={`tel:${contactPhone.replace(/\D/g, "")}`} className="block">
+                                <a
+                                    href={`tel:${contactPhone.replace(/\D/g, "")}`}
+                                    className="block"
+                                    onClick={() => trackEvent("funnel", "restaurant_contact_click")}
+                                >
                                     <Button className="w-full rounded-3xl font-bold">
                                         <Phone className="h-4 w-4 mr-2" />
                                         {t("callReception", { phone: contactPhone })}
@@ -208,6 +227,7 @@ export default function RestaurantCard({
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="block"
+                                    onClick={() => trackEvent("funnel", "restaurant_contact_click")}
                                 >
                                     <Button variant="outline" className="w-full rounded-3xl font-bold">
                                         <MessageCircleMore className="h-4 w-4 mr-2" />

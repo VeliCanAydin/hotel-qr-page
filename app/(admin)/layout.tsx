@@ -9,6 +9,7 @@ import { AppSidebar } from "@/components/admin/app-sidebar"
 import { getAllowedPageHrefs } from '@/lib/page-access'
 import { getAdminUserById, getSidebarBadgeCounts } from '@/lib/queries/admin-operations'
 import { AdminBreadcrumb } from "@/components/admin/admin-breadcrumb"
+import { AdminPushToggle } from "@/components/admin/admin-push-toggle"
 import { Separator } from "@/components/ui/separator"
 import { Toaster } from "@/components/ui/sonner"
 import {
@@ -82,6 +83,11 @@ async function AdminShell({
                         />
                         <AdminBreadcrumb />
                     </div>
+                    {token ? (
+                        <div className="ml-auto pr-4">
+                            <AdminPushToggle />
+                        </div>
+                    ) : null}
                 </header>
                 <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
                     {children}

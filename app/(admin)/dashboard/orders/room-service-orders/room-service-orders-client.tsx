@@ -107,7 +107,7 @@ export default function RoomServiceOrdersClient({
   // Poll for new orders and announce ones we haven't seen in this session.
   // Compared by highest known id (not set membership) so "Load older" pages
   // don't announce old orders as new.
-  useAutoRefresh(30_000)
+  useAutoRefresh()
   const maxKnownOrderId = useRef<number | null>(null)
   useEffect(() => {
     const previousMax = maxKnownOrderId.current

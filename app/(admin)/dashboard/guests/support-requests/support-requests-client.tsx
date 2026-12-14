@@ -196,7 +196,7 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
   // Poll for new requests; sync local state when the server sends fresh data
   // and announce records we haven't seen in this session. Compared by highest
   // known id so "Load older" pages don't announce old requests as new.
-  useAutoRefresh(30_000)
+  useAutoRefresh()
   const maxKnownRequestId = useRef<number | null>(null)
   useEffect(() => {
     setRequests(initialRequests)

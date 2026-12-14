@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { verifySession } from '@/lib/auth';
 import { detectImageType } from '@/lib/image-validation';
+import { recordAnalyticsMetrics } from '@/lib/analytics-store';
 
 /**
  * FastAPI /api/v1/analyze endpoint'inden dönen yapı.
@@ -215,9 +216,21 @@ export async function POST(request: NextRequest) {
             `[calorie-vision] latency_ms=${processingTimeMs} foods=${detectedFoods.length} calories=${totalNutrition.calories_kcal}`
         );
 
+        after(async () => {
+            await recordAnalyticsMetrics([
+                { metricType: 'calorie_usage', dimension: 'latency_ms', locale: 'all', count: 1, valueSum: processingTimeMs },
+            ]);
+        });
+
         return NextResponse.json(mappedResult);
 
     } catch (error) {
+        after(async () => {
+            await recordAnalyticsMetrics([
+                { metricType: 'calorie_usage', dimension: 'error', locale: 'all', count: 1, valueSum: 0 },
+            ]);
+        });
+
         if (
             error instanceof Error &&
             (error.name === 'TimeoutError' || error.name === 'AbortError')

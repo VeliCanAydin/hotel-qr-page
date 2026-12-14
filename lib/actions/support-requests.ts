@@ -9,7 +9,7 @@ import { db } from '@/lib/db'
 import { guestSupportRequests } from '@/lib/db/schema'
 import { requireAdmin, verifyGuestToken, GUEST_SESSION_COOKIE } from '@/lib/auth'
 import { findActiveReservation, findActiveReservationByRoom } from '@/lib/reservations'
-import { sendPushToReservation } from '@/lib/push'
+import { sendPushToAdminRoles, sendPushToReservation } from '@/lib/push'
 import { supportRequestPush } from '@/lib/push-messages'
 
 export type GuestSupportRequest = typeof guestSupportRequests.$inferSelect
@@ -64,6 +64,17 @@ export async function createGuestSupportRequest(
       staffResponseBy: '',
       staffResponseAt: null,
     })
+    if (data.requestType === 'complaint') {
+      const room = reservation ? reservation.roomNumber : data.roomNumber.trim()
+      after(async () => {
+        await sendPushToAdminRoles(['Super Admin', 'Guest Relations'], {
+          title: 'New Guest Complaint',
+          body: `${room ? `Room ${room} · ` : ''}${data.subject}`,
+          url: '/dashboard/guests/support-requests',
+        })
+      })
+    }
+
     revalidatePath('/dashboard/guests/support-requests')
     if (reservation) {
       revalidatePath('/[locale]/portal/requests', 'page')
