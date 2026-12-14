@@ -81,7 +81,7 @@ describe('computeTopOrderedItems & computeCancellationReasons', () => {
     ])
     expect(reasons[0].count).toBe(2)
     expect(reasons[0].cancelledBy).toBe('guest')
-    expect(reasons[1].reason).toBe('No reason specified')
+    expect(reasons[1].reason).toBe('Sebep belirtilmedi')
   })
 })
 
@@ -146,9 +146,9 @@ describe('getIsoWeekKey, computePercentDelta & executive summary', () => {
       topHotspotRoom: { roomNumber: '301', count: 3 },
     })
 
-    expect(text).toContain('Last 7 days')
-    expect(text).toContain('$1250.50 (+14% vs prev)')
+    expect(text).toContain('Yönetici Özeti (Son 7 gün · 2026-07-15)')
+    expect(text).toContain('$1250.50 (önceki döneme göre +%14)')
     expect(text).toContain('NPS +68')
-    expect(text).toContain('Room 301 (3 tickets in 14d)')
+    expect(text).toContain('Oda 301 (14 günde 3 talep)')
   })
 })

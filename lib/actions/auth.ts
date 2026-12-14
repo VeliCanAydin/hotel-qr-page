@@ -14,7 +14,7 @@ export async function login(prevState: LoginState, formData: FormData): Promise<
   const password = formData.get('password') as string
 
   if (!email || !password) {
-    return { error: 'Email and password are required' }
+    return { error: 'E-posta ve şifre zorunludur' }
   }
 
   const [dbUser] = await db
@@ -31,12 +31,12 @@ export async function login(prevState: LoginState, formData: FormData): Promise<
     .limit(1)
 
   if (!dbUser) {
-    return { error: 'Invalid email or password' }
+    return { error: 'E-posta veya şifre hatalı' }
   }
 
   const isDbUserValid = await verifyPassword(password, dbUser.passwordHash)
   if (!isDbUserValid) {
-    return { error: 'Invalid email or password' }
+    return { error: 'E-posta veya şifre hatalı' }
   }
 
   const token = await signToken({

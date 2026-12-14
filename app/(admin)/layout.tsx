@@ -30,8 +30,8 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-    title: "Dosinia Luxury Hotel",
-    description: "Experience the best luxury stay at Dosinia Hotel.",
+    title: "Dosinia Luxury Hotel — Yönetim Paneli",
+    description: "Dosinia Luxury Resort dijital misafir deneyimi yönetim paneli.",
     icons: {
         icon: "/icons/icon-128x128.png",
         apple: "/icons/icon-128x128.png",
@@ -99,15 +99,15 @@ async function AdminShell({
 }
 
 // Root layout for the admin panel — owns <html>/<body> (the guest surfaces
-// have their own root layout under app/[locale]). The dashboard is
-// intentionally single-language (plan §0), so `lang` stays "en".
+// have their own root layout under app/[locale]). The dashboard is single-language
+// Turkish (`lang="tr"`).
 export default function AdminLayout({
     children,
 }: Readonly<{
     children: React.ReactNode;
 }>) {
     return (
-        <html lang="en" suppressHydrationWarning className={manrope.className}>
+        <html lang="tr" suppressHydrationWarning className={manrope.className}>
             <body>
                 <RootProviders>
                     <Suspense>

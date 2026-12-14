@@ -26,17 +26,17 @@ import { ADMIN_PAGE_PERMISSIONS, getRolePreset } from "@/lib/permissions"
 // The menu is generated from ADMIN_PAGE_PERMISSIONS so the sidebar, the
 // Access Control UI and proxy.ts share one page list and can never drift.
 const SECTION_GROUPS: { section: string; title: string; url: string; icon: LucideIcon }[] = [
-  { section: "Content", title: "Content Management", url: "/dashboard/content", icon: SquareTerminal },
-  { section: "Services", title: "Services", url: "/dashboard/services", icon: HandPlatter },
-  { section: "Operations", title: "Operations", url: "/dashboard/orders", icon: ShoppingCart },
-  { section: "Administration", title: "Settings", url: "/dashboard/settings", icon: Settings2 },
+  { section: "Content", title: "İçerik Yönetimi", url: "/dashboard/content", icon: SquareTerminal },
+  { section: "Services", title: "Hizmetler", url: "/dashboard/services", icon: HandPlatter },
+  { section: "Operations", title: "Operasyon", url: "/dashboard/orders", icon: ShoppingCart },
+  { section: "Administration", title: "Ayarlar", url: "/dashboard/settings", icon: Settings2 },
 ]
 
 const teams = [
   {
     name: "Dosinia Luxury Resort",
     logo: Hotel,
-    plan: "Main Location",
+    plan: "Ana Tesis",
   },
 ]
 
@@ -45,7 +45,7 @@ function buildNavMain(
   badgeCounts?: Record<string, number>
 ) {
   const dashboard = allowed("/dashboard")
-    ? [{ title: "Dashboard", url: "/dashboard", icon: LayoutDashboard }]
+    ? [{ title: "Kontrol Paneli", url: "/dashboard", icon: LayoutDashboard }]
     : []
 
   const groups = SECTION_GROUPS.map((group) => ({
@@ -92,7 +92,7 @@ export function AppSidebar({
   }, [roleName, allowedPageKeys, badgeCounts])
 
   const navUser = {
-    name: user?.name ?? user?.email ?? "Admin",
+    name: user?.name ?? user?.email ?? "Yönetici",
     email: user?.email ?? "",
   }
 

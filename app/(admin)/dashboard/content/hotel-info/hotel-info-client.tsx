@@ -20,9 +20,9 @@ export default function HotelInfoClient({ initialData }: { initialData: HotelInf
 
   function handleSave() {
     toast.promise(updateHotelInfo(form), {
-      loading: "Saving...",
-      success: "Hotel information saved",
-      error: "Failed to save",
+      loading: "Kaydediliyor...",
+      success: "Otel bilgileri kaydedildi",
+      error: "Kaydetme başarısız oldu",
     })
   }
 
@@ -30,21 +30,20 @@ export default function HotelInfoClient({ initialData }: { initialData: HotelInf
     <div className="grid grid-cols-1 gap-4 max-w-5xl md:grid-cols-2">
       <div className="flex items-center justify-between col-span-full">
         <div>
-          <h1 className="text-2xl font-semibold">Hotel Info</h1>
+          <h1 className="text-2xl font-semibold">Otel Bilgileri</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Manage contact information, WiFi settings, and hotel policies
+            İletişim bilgilerini, Wi-Fi ayarlarını ve otel politikalarını yönetin
           </p>
         </div>
-        {/* <Button onClick={handleSave}>Save All Changes</Button> */}
       </div>
 
       <Card >
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <FileText className="h-4 w-4" />
-            About the Hotel
+            Otel Hakkında
           </CardTitle>
-          <CardDescription>Welcome text displayed on the hotel info page</CardDescription>
+          <CardDescription>Otel bilgileri sayfasında gösterilen karşılama metni (İngilizce temel metin)</CardDescription>
         </CardHeader>
         <CardContent>
           <Textarea value={form.aboutText} onChange={set("aboutText")} rows={4} />
@@ -55,15 +54,15 @@ export default function HotelInfoClient({ initialData }: { initialData: HotelInf
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <Phone className="h-4 w-4" />
-            Contact Information
+            İletişim Bilgileri
           </CardTitle>
-          <CardDescription>Guest-facing contact details</CardDescription>
+          <CardDescription>Misafirlere gösterilen iletişim kanalları</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="phone" className="flex items-center gap-1.5">
-                <Phone className="h-3.5 w-3.5" /> Phone
+                <Phone className="h-3.5 w-3.5" /> Telefon
               </Label>
               <Input id="phone" value={form.phone} onChange={set("phone")} />
             </div>
@@ -76,7 +75,7 @@ export default function HotelInfoClient({ initialData }: { initialData: HotelInf
           </div>
           <div className="space-y-2">
             <Label htmlFor="email" className="flex items-center gap-1.5">
-              <Mail className="h-3.5 w-3.5" /> Email
+              <Mail className="h-3.5 w-3.5" /> E-posta
             </Label>
             <Input id="email" type="email" value={form.email} onChange={set("email")} />
           </div>
@@ -87,18 +86,18 @@ export default function HotelInfoClient({ initialData }: { initialData: HotelInf
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <Wifi className="h-4 w-4" />
-            Wi-Fi Settings
+            Wi-Fi Ayarları
           </CardTitle>
-          <CardDescription>Guest network credentials shown in hotel info</CardDescription>
+          <CardDescription>Otel bilgileri sayfasında gösterilen misafir ağ bilgileri</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid sm:grid-cols-2 gap-4 align-items-end">
             <div className="space-y-2">
-              <Label htmlFor="wifi-name">Network Name (SSID)</Label>
+              <Label htmlFor="wifi-name">Ağ Adı (SSID)</Label>
               <Input id="wifi-name" value={form.wifiName} onChange={set("wifiName")} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="wifi-pass">Password</Label>
+              <Label htmlFor="wifi-pass">Şifre</Label>
               <Input id="wifi-pass" value={form.wifiPassword} onChange={set("wifiPassword")} />
             </div>
           </div>
@@ -109,22 +108,22 @@ export default function HotelInfoClient({ initialData }: { initialData: HotelInf
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <Clock className="h-4 w-4" />
-            Check-In & Check-Out
+            Giriş ve Çıkış Saatleri
           </CardTitle>
-          <CardDescription>Policy times displayed to guests</CardDescription>
+          <CardDescription>Misafirlere gösterilen giriş ve çıkış saatleri</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid sm:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="checkin-start">Check-In From</Label>
+              <Label htmlFor="checkin-start">Giriş Başlangıcı</Label>
               <Input id="checkin-start" type="time" value={form.checkInStart} onChange={set("checkInStart")} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="checkin-end">Check-In Until</Label>
+              <Label htmlFor="checkin-end">Giriş Bitişi</Label>
               <Input id="checkin-end" type="time" value={form.checkInEnd} onChange={set("checkInEnd")} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="checkout">Check-Out By</Label>
+              <Label htmlFor="checkout">Çıkış Saati</Label>
               <Input id="checkout" type="time" value={form.checkOut} onChange={set("checkOut")} />
             </div>
           </div>
@@ -135,9 +134,9 @@ export default function HotelInfoClient({ initialData }: { initialData: HotelInf
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <FileText className="h-4 w-4" />
-            Cancellation Policy
+            İptal Politikası
           </CardTitle>
-          <CardDescription>Policy text shown in the accordion on hotel info page</CardDescription>
+          <CardDescription>Otel bilgileri sayfasındaki açılır bölümde gösterilen politika metni</CardDescription>
         </CardHeader>
         <CardContent>
           <Textarea value={form.cancellationPolicy} onChange={set("cancellationPolicy")} rows={4} />
@@ -145,7 +144,7 @@ export default function HotelInfoClient({ initialData }: { initialData: HotelInf
       </Card>
 
       <div className="flex justify-end col-span-full">
-        <Button onClick={handleSave} size="lg">Save All Changes</Button>
+        <Button onClick={handleSave} size="lg">Tüm Değişiklikleri Kaydet</Button>
       </div>
     </div>
   )

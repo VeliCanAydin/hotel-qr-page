@@ -134,7 +134,7 @@ export function computeCancellationReasons(
 
   for (const order of orders) {
     if (order.status !== 'cancelled') continue
-    const reason = order.cancellationReason.trim() || 'No reason specified'
+    const reason = order.cancellationReason.trim() || 'Sebep belirtilmedi'
     const by = order.cancelledBy.trim() || 'unknown'
     const key = `${by}::${reason.toLowerCase()}`
     const existing = counts.get(key)
@@ -280,31 +280,31 @@ export type RuleBasedSummaryInput = {
 
 export function buildRuleBasedExecutiveSummaryText(input: RuleBasedSummaryInput): string {
   const lines: string[] = [
-    `Dosinia Luxury Resort — Executive Summary (Last ${input.rangeDays} days · ${input.today})`,
+    `Dosinia Luxury Resort — Yönetici Özeti (Son ${input.rangeDays} gün · ${input.today})`,
     '',
   ]
 
   if (input.orders) {
     const delta =
       input.orders.revenueDeltaPct !== null
-        ? ` (${input.orders.revenueDeltaPct >= 0 ? '+' : ''}${input.orders.revenueDeltaPct}% vs prev)`
+        ? ` (önceki döneme göre ${input.orders.revenueDeltaPct >= 0 ? '+' : '-'}%${Math.abs(input.orders.revenueDeltaPct)})`
         : ''
     const sla =
       input.orders.avgDeliveryMinutes !== null
-        ? ` · Avg delivery ${input.orders.avgDeliveryMinutes}m`
+        ? ` · Ort. teslimat ${input.orders.avgDeliveryMinutes} dk`
         : ''
     lines.push(
-      `• Room Service: ${input.orders.count} orders · $${input.orders.revenue.toFixed(2)}${delta}${sla} · ${input.orders.cancelledCount} cancelled`
+      `• Oda Servisi: ${input.orders.count} sipariş · $${input.orders.revenue.toFixed(2)}${delta}${sla} · ${input.orders.cancelledCount} iptal`
     )
   }
 
   if (input.support) {
     const firstResp =
       input.support.avgFirstResponseMinutes !== null
-        ? ` · Avg first response ${input.support.avgFirstResponseMinutes}m`
+        ? ` · Ort. ilk yanıt ${input.support.avgFirstResponseMinutes} dk`
         : ''
-    const topCat = input.support.topCategory ? ` · Top category: ${input.support.topCategory}` : ''
-    lines.push(`• Support & Housekeeping: ${input.support.count} tickets${firstResp}${topCat}`)
+    const topCat = input.support.topCategory ? ` · En yoğun kategori: ${input.support.topCategory}` : ''
+    lines.push(`• Destek ve Kat Hizmetleri: ${input.support.count} talep${firstResp}${topCat}`)
   }
 
   if (input.satisfaction) {
@@ -315,13 +315,13 @@ export function buildRuleBasedExecutiveSummaryText(input: RuleBasedSummaryInput)
         ? `${input.satisfaction.nps > 0 ? '+' : ''}${input.satisfaction.nps}`
         : '—'
     lines.push(
-      `• Guest Satisfaction: ${rating} (${input.satisfaction.reviewCount} reviews) · NPS ${nps} · ${input.satisfaction.pendingRecoveryCount} in-house recovery pending`
+      `• Misafir Memnuniyeti: ${rating} (${input.satisfaction.reviewCount} değerlendirme) · NPS ${nps} · ${input.satisfaction.pendingRecoveryCount} konaklayan misafir takip bekliyor`
     )
   }
 
   if (input.topHotspotRoom) {
     lines.push(
-      `• Maintenance Hotspot: Room ${input.topHotspotRoom.roomNumber} (${input.topHotspotRoom.count} tickets in 14d)`
+      `• Tekrarlayan Arıza: Oda ${input.topHotspotRoom.roomNumber} (14 günde ${input.topHotspotRoom.count} talep)`
     )
   }
 

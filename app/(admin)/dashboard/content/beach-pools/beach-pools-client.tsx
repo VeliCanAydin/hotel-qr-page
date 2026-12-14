@@ -44,9 +44,9 @@ export default function BeachPoolsClient({ initialData }: { initialData: BeachPo
 
   function handleSave() {
     toast.promise(updateBeachPoolsInfo(form), {
-      loading: "Saving...",
-      success: "Beach & Pools information saved",
-      error: "Failed to save",
+      loading: "Kaydediliyor...",
+      success: "Plaj ve havuz bilgileri kaydedildi",
+      error: "Kaydetme başarısız oldu",
     })
   }
 
@@ -54,9 +54,9 @@ export default function BeachPoolsClient({ initialData }: { initialData: BeachPo
     <div className="grid grid-cols-1 gap-4 max-w-5xl md:grid-cols-2">
       <div className="flex items-center justify-between col-span-full">
         <div>
-          <h1 className="text-2xl font-semibold">Beach & Pools</h1>
+          <h1 className="text-2xl font-semibold">Plaj ve Havuzlar</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Manage beach and pool descriptions, hours, and notes
+            Plaj ve havuz açıklamalarını, çalışma saatlerini ve misafir notlarını yönetin
           </p>
         </div>
       </div>
@@ -65,33 +65,33 @@ export default function BeachPoolsClient({ initialData }: { initialData: BeachPo
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <Umbrella className="h-4 w-4" />
-            Private Beach
+            Özel Plaj
           </CardTitle>
-          <CardDescription>Information displayed on the beach & pools page</CardDescription>
+          <CardDescription>Plaj ve havuzlar sayfasında gösterilen bilgiler</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label>Description</Label>
+            <Label>Açıklama</Label>
             <Textarea value={form.beachDescription} onChange={set("beachDescription")} rows={3} />
           </div>
           <div className="space-y-2">
             <Label className="flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5" /> Opening Hours
+              <Clock className="h-3.5 w-3.5" /> Çalışma Saatleri
             </Label>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Open</Label>
+                <Label className="text-xs text-muted-foreground">Açılış</Label>
                 <Input type="time" value={form.beachOpenTime} onChange={set("beachOpenTime")} />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Close</Label>
+                <Label className="text-xs text-muted-foreground">Kapanış</Label>
                 <Input type="time" value={form.beachCloseTime} onChange={set("beachCloseTime")} />
               </div>
             </div>
           </div>
           <div className="space-y-2">
             <Label className="flex items-center gap-1.5">
-              <Info className="h-3.5 w-3.5" /> Notes
+              <Info className="h-3.5 w-3.5" /> Notlar
             </Label>
             <Textarea value={form.beachNotes} onChange={set("beachNotes")} rows={2} />
           </div>
@@ -102,25 +102,25 @@ export default function BeachPoolsClient({ initialData }: { initialData: BeachPo
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <Waves className="h-4 w-4" />
-            Main Pool
+            Ana Havuz
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label>Description</Label>
+            <Label>Açıklama</Label>
             <Textarea value={form.mainPoolDescription} onChange={set("mainPoolDescription")} rows={3} />
           </div>
           <div className="space-y-2">
             <Label className="flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5" /> Opening Hours
+              <Clock className="h-3.5 w-3.5" /> Çalışma Saatleri
             </Label>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Open</Label>
+                <Label className="text-xs text-muted-foreground">Açılış</Label>
                 <Input type="time" value={form.mainPoolOpenTime} onChange={set("mainPoolOpenTime")} />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Close</Label>
+                <Label className="text-xs text-muted-foreground">Kapanış</Label>
                 <Input type="time" value={form.mainPoolCloseTime} onChange={set("mainPoolCloseTime")} />
               </div>
             </div>
@@ -132,25 +132,25 @@ export default function BeachPoolsClient({ initialData }: { initialData: BeachPo
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <Waves className="h-4 w-4" />
-            Indoor Pool
+            Kapalı Havuz
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label>Description</Label>
+            <Label>Açıklama</Label>
             <Textarea value={form.indoorPoolDescription} onChange={set("indoorPoolDescription")} rows={3} />
           </div>
           <div className="space-y-2">
             <Label className="flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5" /> Opening Hours
+              <Clock className="h-3.5 w-3.5" /> Çalışma Saatleri
             </Label>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Open</Label>
+                <Label className="text-xs text-muted-foreground">Açılış</Label>
                 <Input type="time" value={form.indoorPoolOpenTime} onChange={set("indoorPoolOpenTime")} />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Close</Label>
+                <Label className="text-xs text-muted-foreground">Kapanış</Label>
                 <Input type="time" value={form.indoorPoolCloseTime} onChange={set("indoorPoolCloseTime")} />
               </div>
             </div>
@@ -162,25 +162,25 @@ export default function BeachPoolsClient({ initialData }: { initialData: BeachPo
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <Waves className="h-4 w-4" />
-            Kids Pool
+            Çocuk Havuzu
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label>Description</Label>
+            <Label>Açıklama</Label>
             <Textarea value={form.kidsPoolDescription} onChange={set("kidsPoolDescription")} rows={3} />
           </div>
           <div className="space-y-2">
             <Label className="flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5" /> Opening Hours
+              <Clock className="h-3.5 w-3.5" /> Çalışma Saatleri
             </Label>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Open</Label>
+                <Label className="text-xs text-muted-foreground">Açılış</Label>
                 <Input type="time" value={form.kidsPoolOpenTime} onChange={set("kidsPoolOpenTime")} />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Close</Label>
+                <Label className="text-xs text-muted-foreground">Kapanış</Label>
                 <Input type="time" value={form.kidsPoolCloseTime} onChange={set("kidsPoolCloseTime")} />
               </div>
             </div>
@@ -192,7 +192,7 @@ export default function BeachPoolsClient({ initialData }: { initialData: BeachPo
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <Info className="h-4 w-4" />
-            General Notes & Rules
+            Genel Notlar ve Kurallar
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -201,7 +201,7 @@ export default function BeachPoolsClient({ initialData }: { initialData: BeachPo
       </Card>
 
       <div className="flex justify-end col-span-full">
-        <Button onClick={handleSave} size="lg">Save All Changes</Button>
+        <Button onClick={handleSave} size="lg">Tüm Değişiklikleri Kaydet</Button>
       </div>
     </div>
   )

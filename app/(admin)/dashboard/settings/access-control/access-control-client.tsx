@@ -28,7 +28,11 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Separator } from '@/components/ui/separator'
-import { ADMIN_PAGE_PERMISSIONS } from '@/lib/permissions'
+import {
+  ADMIN_PAGE_PERMISSIONS,
+  getRoleDisplayLabel,
+  getSectionDisplayLabel,
+} from '@/lib/permissions'
 import {
   updateRoleAccess,
   updateStaffRole,
@@ -96,7 +100,7 @@ export default function AccessControlClient({ initialData }: AccessControlClient
 
   function changeRoleAccess(roleId: number, pageKey: string, isAllowed: boolean) {
     if (isReadOnly) {
-      toast.error('Access control is read-only until the RBAC migration is applied')
+      toast.error('RBAC geçişi uygulanana kadar erişim kontrolü salt okunur moddadır')
       return
     }
 
@@ -104,9 +108,9 @@ export default function AccessControlClient({ initialData }: AccessControlClient
       try {
         await updateRoleAccess(roleId, pageKey, isAllowed)
         updateRoleState(roleId, pageKey, isAllowed)
-        toast.success('Role permissions updated')
+        toast.success('Rol izinleri güncellendi')
       } catch {
-        toast.error('Failed to update permissions')
+        toast.error('İzinler güncellenemedi')
         router.refresh()
       }
     })
@@ -121,7 +125,7 @@ export default function AccessControlClient({ initialData }: AccessControlClient
     }
 
     if (isReadOnly) {
-      toast.error('Access control is read-only until the RBAC migration is applied')
+      toast.error('RBAC geçişi uygulanana kadar erişim kontrolü salt okunur moddadır')
       return
     }
 
@@ -146,9 +150,9 @@ export default function AccessControlClient({ initialData }: AccessControlClient
             return role
           })
         )
-        toast.success('Staff role updated')
+        toast.success('Personel rolü güncellendi')
       } catch {
-        toast.error('Failed to update staff role')
+        toast.error('Personel rolü güncellenemedi')
         router.refresh()
       }
     })
@@ -161,42 +165,44 @@ export default function AccessControlClient({ initialData }: AccessControlClient
           <div className="space-y-4">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.24em] text-white/80">
               <ShieldCheck className="h-3.5 w-3.5" />
-              Admin access governance
+              Yönetici erişim yönetimi
             </div>
             <div className="space-y-2">
-              <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Access Control</h1>
+              <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Erişim Kontrolü</h1>
               <p className="max-w-2xl text-sm leading-6 text-white/70 md:text-base">
-                Assign staff roles and decide exactly which dashboard pages they can open. Changes are stored in the database and enforced in the request proxy.
+                Personel rollerini atayın ve hangi yönetim paneli sayfalarını açabileceklerini belirleyin. Değişiklikler veritabanında saklanır ve istek ara katmanında anında uygulanır.
               </p>
             </div>
             <div className="flex flex-wrap gap-2 text-sm text-white/80">
               <Badge variant="secondary" className="bg-white/10 text-white hover:bg-white/15">
                 <Users className="mr-1.5 h-3.5 w-3.5" />
-                {totalStaff} staff members
+                {totalStaff} personel
               </Badge>
               <Badge variant="secondary" className="bg-white/10 text-white hover:bg-white/15">
                 <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                {totalRoles} roles
+                {totalRoles} rol
               </Badge>
               <Badge variant="secondary" className="bg-white/10 text-white hover:bg-white/15">
                 <Lock className="mr-1.5 h-3.5 w-3.5" />
-                {totalPages} protected pages
+                {totalPages} korumalı sayfa
               </Badge>
             </div>
           </div>
 
           <div className="grid gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm">
             <div className="flex items-center justify-between text-sm text-white/70">
-              <span>Selected role coverage</span>
+              <span>Seçili rol kapsamı</span>
               <ArrowRight className="h-4 w-4" />
             </div>
             <div>
               <div className="text-2xl font-semibold">{selectedRole?.allowedCount ?? 0}/{totalPages}</div>
-              <p className="text-xs text-white/60">Pages available for {selectedRole?.name ?? 'the current role'}</p>
+              <p className="text-xs text-white/60">
+                {selectedRole ? `${getRoleDisplayLabel(selectedRole.name)} için erişilebilir sayfalar` : 'Mevcut rol için erişilebilir sayfalar'}
+              </p>
             </div>
             <Separator className="bg-white/10" />
             <div className="flex items-center justify-between text-sm text-white/80">
-              <span>Restricted pages</span>
+              <span>Kısıtlı sayfalar</span>
               <span className="font-medium">{restrictedPages}</span>
             </div>
           </div>
@@ -207,13 +213,13 @@ export default function AccessControlClient({ initialData }: AccessControlClient
         <Card className="border-amber-200 bg-amber-50 text-amber-950">
           <CardContent className="flex flex-col gap-2 p-4 md:flex-row md:items-center md:justify-between">
             <div>
-              <p className="font-medium">Read-only access control</p>
+              <p className="font-medium">Salt okunur erişim kontrolü</p>
               <p className="text-sm text-amber-900/80">
-                {initialData.warning ?? 'Apply the RBAC migration before changing role permissions.'}
+                {initialData.warning ?? 'Rol izinlerini değiştirmeden önce RBAC veritabanı geçişini uygulayın.'}
               </p>
             </div>
             <Badge variant="outline" className="border-amber-300 text-amber-900">
-              Migration required
+              Geçiş gerekli
             </Badge>
           </CardContent>
         </Card>
@@ -221,26 +227,27 @@ export default function AccessControlClient({ initialData }: AccessControlClient
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Staff accounts</CardTitle>
+          <CardTitle className="text-base">Personel hesapları</CardTitle>
           <CardDescription>
-            These accounts are stored in the database and inherit the permissions of their assigned role.
+            Bu hesaplar veritabanında saklanır ve atanan rollerin izinlerini devralır.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-3">
           {staff.map((user) => {
             const role = roles.find((item) => item.id === user.roleId)
+            const roleName = role?.name ?? user.roleName
 
             return (
               <div key={user.email} className="rounded-xl border p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="font-medium">{user.email}</p>
-                    <p className="text-xs text-muted-foreground">{user.roleDescription ?? 'No role assigned'}</p>
+                    <p className="text-xs text-muted-foreground">{role?.description ?? user.roleDescription ?? 'Rol atanmamış'}</p>
                   </div>
-                  <Badge variant="outline">{user.roleName ?? 'Unassigned'}</Badge>
+                  <Badge variant="outline">{roleName ? getRoleDisplayLabel(roleName) : 'Atanmamış'}</Badge>
                 </div>
                 <div className="mt-3 space-y-1 text-sm">
-                  <p><span className="text-muted-foreground">Pages:</span> {role?.allowedCount ?? 0}/{ADMIN_PAGE_PERMISSIONS.length}</p>
+                  <p><span className="text-muted-foreground">Sayfalar:</span> {role?.allowedCount ?? 0}/{ADMIN_PAGE_PERMISSIONS.length}</p>
                 </div>
               </div>
             )
@@ -250,16 +257,16 @@ export default function AccessControlClient({ initialData }: AccessControlClient
 
       <Tabs defaultValue="roles" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="roles">Role permissions</TabsTrigger>
-          <TabsTrigger value="staff">Staff assignments</TabsTrigger>
+          <TabsTrigger value="roles">Rol izinleri</TabsTrigger>
+          <TabsTrigger value="staff">Personel atamaları</TabsTrigger>
         </TabsList>
 
         <TabsContent value="roles" className="space-y-4">
           <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-base">Roles</CardTitle>
-                <CardDescription>Select a role to edit its page access.</CardDescription>
+                <CardTitle className="text-base">Roller</CardTitle>
+                <CardDescription>Sayfa erişimini düzenlemek için bir rol seçin.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
                 {roles.map((role) => {
@@ -279,16 +286,16 @@ export default function AccessControlClient({ initialData }: AccessControlClient
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <div className="flex items-center gap-2">
-                            <p className="font-medium leading-none">{role.name}</p>
-                            {role.isSystem && <Badge variant="outline">System</Badge>}
+                            <p className="font-medium leading-none">{getRoleDisplayLabel(role.name)}</p>
+                            {role.isSystem && <Badge variant="outline">Sistem</Badge>}
                           </div>
                           <p className="mt-1 text-xs text-muted-foreground">{role.description}</p>
                         </div>
                         <Badge variant={isSelected ? 'default' : 'secondary'}>{role.allowedCount}/{totalPages}</Badge>
                       </div>
                       <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-                        <span>{role.staffCount} staff member{role.staffCount === 1 ? '' : 's'}</span>
-                        <span>Page access</span>
+                        <span>{role.staffCount} personel</span>
+                        <span>Sayfa erişimi</span>
                       </div>
                     </button>
                   )
@@ -301,17 +308,17 @@ export default function AccessControlClient({ initialData }: AccessControlClient
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base flex items-center gap-2">
                     <ShieldCheck className="h-4 w-4" />
-                    {selectedRole?.name ?? 'Select a role'}
+                    {selectedRole ? getRoleDisplayLabel(selectedRole.name) : 'Bir rol seçin'}
                   </CardTitle>
                   <CardDescription>
-                    Toggle the pages this role can access. Dashboard root remains available only when it is explicitly allowed.
+                    Bu rolün erişebileceği sayfaları açıp kapatın. Kontrol paneli ana sayfası yalnızca açıkça izin verildiğinde erişilebilir kalır.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {groupedPages.map((group) => (
                     <div key={group.section} className="space-y-3">
                       <div className="flex items-center gap-2">
-                        <Badge variant="outline">{group.section}</Badge>
+                        <Badge variant="outline">{getSectionDisplayLabel(group.section)}</Badge>
                         <Separator className="flex-1" />
                       </div>
 
@@ -326,7 +333,7 @@ export default function AccessControlClient({ initialData }: AccessControlClient
                                   <div className="flex flex-wrap items-center gap-2">
                                     <p className="font-medium">{page.label}</p>
                                     <Badge variant={isAllowed ? 'default' : 'outline'}>
-                                      {isAllowed ? 'Allowed' : 'Blocked'}
+                                      {isAllowed ? 'İzinli' : 'Engelli'}
                                     </Badge>
                                   </div>
                                   <p className="text-sm text-muted-foreground">{page.description}</p>
@@ -343,12 +350,12 @@ export default function AccessControlClient({ initialData }: AccessControlClient
                                   {isAllowed ? (
                                     <>
                                       <XCircle className="h-3.5 w-3.5" />
-                                      Block access
+                                      Erişimi engelle
                                     </>
                                   ) : (
                                     <>
                                       <CheckCircle2 className="h-3.5 w-3.5" />
-                                      Allow access
+                                      Erişime izin ver
                                     </>
                                   )}
                                 </Button>
@@ -368,16 +375,16 @@ export default function AccessControlClient({ initialData }: AccessControlClient
         <TabsContent value="staff">
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-base">Staff assignments</CardTitle>
-              <CardDescription>Assign a role to every registered staff account.</CardDescription>
+              <CardTitle className="text-base">Personel atamaları</CardTitle>
+              <CardDescription>Kayıtlı tüm personel hesaplarına bir rol atayın.</CardDescription>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Staff</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Access</TableHead>
+                    <TableHead>Personel</TableHead>
+                    <TableHead>Rol</TableHead>
+                    <TableHead>Erişim</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -389,7 +396,7 @@ export default function AccessControlClient({ initialData }: AccessControlClient
                         <TableCell>
                           <div>
                             <p className="font-medium">{member.email}</p>
-                            <p className="text-xs text-muted-foreground">Staff user #{member.id}</p>
+                            <p className="text-xs text-muted-foreground">Personel kullanıcısı #{member.id}</p>
                           </div>
                         </TableCell>
                         <TableCell>
@@ -399,13 +406,13 @@ export default function AccessControlClient({ initialData }: AccessControlClient
                             disabled={isPending}
                           >
                             <SelectTrigger className="w-56">
-                              <SelectValue placeholder="Assign role" />
+                              <SelectValue placeholder="Rol ata" />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="unassigned">Unassigned</SelectItem>
+                              <SelectItem value="unassigned">Atanmamış</SelectItem>
                               {roles.map((role) => (
                                 <SelectItem key={role.id} value={String(role.id)}>
-                                  {role.name}
+                                  {getRoleDisplayLabel(role.name)}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -414,10 +421,10 @@ export default function AccessControlClient({ initialData }: AccessControlClient
                         <TableCell>
                           {memberRole ? (
                             <Badge variant="secondary">
-                              {memberRole.allowedCount}/{totalPages} pages
+                              {memberRole.allowedCount}/{totalPages} sayfa
                             </Badge>
                           ) : (
-                            <Badge variant="outline">No role assigned</Badge>
+                            <Badge variant="outline">Rol atanmamış</Badge>
                           )}
                         </TableCell>
                       </TableRow>

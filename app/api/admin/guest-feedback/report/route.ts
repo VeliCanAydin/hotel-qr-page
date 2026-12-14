@@ -7,19 +7,27 @@ import { verifyToken, SESSION_COOKIE } from '@/lib/auth'
 import { isPageAllowedForSession } from '@/lib/page-access'
 import { getGuestFeedbacks } from '@/lib/queries/admin-operations'
 
-export async function GET(request: Request) {
+const TRIP_TYPE_LABELS: Record<string, string> = {
+  couple: 'Çift',
+  family: 'Aile',
+  solo: 'Tek',
+  business: 'İş',
+  friends: 'Arkadaşlar',
+}
+
+export async function GET() {
   const cookieStore = await cookies()
   const token = cookieStore.get(SESSION_COOKIE)?.value
 
-  if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!token) return NextResponse.json({ error: 'Yetkisiz erişim' }, { status: 401 })
 
   const session = await verifyToken(token)
   if (!session || session.roleName === 'guest') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: 'Yetkisiz erişim' }, { status: 401 })
   }
 
   if (!(await isPageAllowedForSession(session, '/dashboard/guests/feedback'))) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    return NextResponse.json({ error: 'Erişim reddedildi' }, { status: 403 })
   }
 
   const feedbacks = await getGuestFeedbacks()
@@ -31,7 +39,7 @@ export async function GET(request: Request) {
   workbook.modified = new Date()
   workbook.properties.date1904 = false
 
-  const worksheet = workbook.addWorksheet('Guest Feedback', {
+  const worksheet = workbook.addWorksheet('Misafir Geri Bildirimleri', {
     views: [{ state: 'frozen', ySplit: 1 }],
     pageSetup: {
       orientation: 'landscape',
@@ -43,21 +51,21 @@ export async function GET(request: Request) {
   })
 
   worksheet.columns = [
-    { header: 'Created At', key: 'createdAt', width: 19 },
-    { header: 'Guest', key: 'guest', width: 20 },
-    { header: 'Contact', key: 'contact', width: 28 },
-    { header: 'Trip', key: 'tripType', width: 12 },
-    { header: 'Consent', key: 'consent', width: 10 },
-    { header: 'Overall', key: 'overall', width: 10 },
-    { header: 'Cleanliness', key: 'cleanliness', width: 12 },
-    { header: 'Staff', key: 'staff', width: 10 },
-    { header: 'Comfort', key: 'comfort', width: 10 },
-    { header: 'Value', key: 'value', width: 10 },
-    { header: 'Food', key: 'food', width: 10 },
+    { header: 'Tarih', key: 'createdAt', width: 19 },
+    { header: 'Misafir', key: 'guest', width: 20 },
+    { header: 'İletişim', key: 'contact', width: 28 },
+    { header: 'Seyahat Tipi', key: 'tripType', width: 14 },
+    { header: 'Onay', key: 'consent', width: 10 },
+    { header: 'Genel', key: 'overall', width: 10 },
+    { header: 'Temizlik', key: 'cleanliness', width: 12 },
+    { header: 'Personel', key: 'staff', width: 10 },
+    { header: 'Konfor', key: 'comfort', width: 10 },
+    { header: 'Fiyat/Performans', key: 'value', width: 16 },
+    { header: 'Yemek', key: 'food', width: 10 },
     { header: 'NPS', key: 'nps', width: 8 },
-    { header: 'Positive', key: 'positive', width: 34 },
-    { header: 'Attention', key: 'negative', width: 34 },
-    { header: 'Internal note', key: 'internal', width: 34 },
+    { header: 'Olumlu Not', key: 'positive', width: 34 },
+    { header: 'Dikkat Gerektiren', key: 'negative', width: 34 },
+    { header: 'İç Takip Notu', key: 'internal', width: 34 },
   ]
 
   const headerRow = worksheet.getRow(1)
@@ -81,14 +89,16 @@ export async function GET(request: Request) {
   worksheet.addRows(
     feedbacks.map((feedback) => {
       const createdAt = feedback.createdAt ? format(feedback.createdAt, 'dd/MM/yyyy HH:mm') : '-'
-      const guest = feedback.guestName?.trim() || 'Anonymous'
-      const contact = [feedback.roomNumber ? `Room ${feedback.roomNumber}` : '', feedback.email].filter(Boolean).join(' · ')
+      const guest = feedback.guestName?.trim() || 'Anonim'
+      const contact = [feedback.roomNumber ? `Oda ${feedback.roomNumber}` : '', feedback.email].filter(Boolean).join(' · ')
+      const tripTypeKey = feedback.tripType?.trim().toLowerCase() ?? ''
+      const tripTypeLabel = TRIP_TYPE_LABELS[tripTypeKey] ?? (feedback.tripType?.trim() || '-')
       return {
         createdAt,
         guest,
         contact: contact || '-',
-        tripType: feedback.tripType || '-',
-        consent: feedback.consent ? 'Yes' : 'No',
+        tripType: tripTypeLabel,
+        consent: feedback.consent ? 'Evet' : 'Hayır',
         overall: `${feedback.overallRating}/5`,
         cleanliness: feedback.cleanlinessRating != null ? `${feedback.cleanlinessRating}/5` : '-',
         staff: feedback.staffRating != null ? `${feedback.staffRating}/5` : '-',
@@ -137,7 +147,7 @@ export async function GET(request: Request) {
     status: 200,
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': `attachment; filename=guest-feedback-report-${new Date().toISOString().slice(0,10)}.xlsx`,
+      'Content-Disposition': 'attachment; filename="misafir-geri-bildirim-raporu.xlsx"',
     },
   })
 }

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { format, isToday, parseISO, isValid } from 'date-fns'
+import { tr } from 'date-fns/locale'
 import {
   CalendarDays,
   CheckCircle2,
@@ -25,19 +26,19 @@ import { isFeedbackPendingFollowUp } from '@/lib/metrics'
 import { updateGuestFeedbackFollowUp, type GuestFeedback } from '@/lib/actions/feedback'
 
 const TRIP_TYPE_LABELS: Record<string, string> = {
-  business: 'Business',
-  leisure: 'Leisure',
-  family: 'Family',
-  solo: 'Solo',
-  couple: 'Couple',
+  business: 'İş',
+  leisure: 'Tatil',
+  family: 'Aile',
+  solo: 'Tek Kişilik',
+  couple: 'Çift',
 }
 
 function formatDateLabel(date: Date) {
-  return isToday(date) ? 'Today' : format(date, 'EEEE, d MMMM yyyy')
+  return isToday(date) ? 'Bugün' : format(date, 'd MMMM yyyy, EEEE', { locale: tr })
 }
 
 function formatDateTime(date: Date) {
-  return `${format(date, 'dd/MM/yyyy')} · ${format(date, 'HH:mm')}`
+  return `${format(date, 'dd.MM.yyyy', { locale: tr })} · ${format(date, 'HH:mm', { locale: tr })}`
 }
 
 function formatStayDate(value: string) {
@@ -50,14 +51,14 @@ function formatStayDate(value: string) {
     return value
   }
 
-  return format(parsed, 'dd/MM/yyyy')
+  return format(parsed, 'dd.MM.yyyy', { locale: tr })
 }
 
 function getInitials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean)
 
   if (!parts.length) {
-    return 'G'
+    return 'M'
   }
 
   return parts
@@ -120,12 +121,12 @@ function FeedbackRow({
     setNoteDraft(feedback.staffActionNote)
   }
 
-  const guestLabel = feedback.guestName || 'Anonymous guest'
-  const contactLabel = [feedback.roomNumber && `Room ${feedback.roomNumber}`, feedback.email].filter(Boolean).join(' · ')
-  const tripLabel = feedback.tripType ? TRIP_TYPE_LABELS[feedback.tripType] ?? feedback.tripType : 'Unspecified'
+  const guestLabel = feedback.guestName || 'İsimsiz misafir'
+  const contactLabel = [feedback.roomNumber && `Oda ${feedback.roomNumber}`, feedback.email].filter(Boolean).join(' · ')
+  const tripLabel = feedback.tripType ? TRIP_TYPE_LABELS[feedback.tripType] ?? feedback.tripType : 'Belirtilmemiş'
   const pendingFollowUp = isFeedbackPendingFollowUp(feedback)
-  const positivePreview = truncateText(feedback.positive, 110) || 'No positive note added.'
-  const negativePreview = truncateText(feedback.negative, 110) || 'No issue reported.'
+  const positivePreview = truncateText(feedback.positive, 110) || 'Olumlu not eklenmedi.'
+  const negativePreview = truncateText(feedback.negative, 110) || 'Sorun bildirilmedi.'
   const initials = getInitials(guestLabel)
   const stayFromLabel = formatStayDate(feedback.stayFrom)
   const stayToLabel = formatStayDate(feedback.stayTo)
@@ -136,16 +137,16 @@ function FeedbackRow({
       staffActionNote: noteDraft,
     }).then((updated) => {
       if (!updated) {
-        throw new Error('Feedback entry not found')
+        throw new Error('Geri bildirim kaydı bulunamadı')
       }
       onUpdated(updated)
       return updated
     })
 
     toast.promise(promise, {
-      loading: 'Saving follow-up note…',
-      success: 'Follow-up note saved',
-      error: (err) => (err instanceof Error ? err.message : 'Failed to save follow-up note'),
+      loading: 'Takip notu kaydediliyor…',
+      success: 'Takip notu kaydedildi',
+      error: (err) => (err instanceof Error ? err.message : 'Takip notu kaydedilemedi'),
     })
 
     try {
@@ -170,14 +171,14 @@ function FeedbackRow({
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <CardTitle className="text-base leading-none">{guestLabel}</CardTitle>
-                  {feedback.roomNumber ? <Badge variant="outline">Room {feedback.roomNumber}</Badge> : null}
+                  {feedback.roomNumber ? <Badge variant="outline">Oda {feedback.roomNumber}</Badge> : null}
                   <Badge variant="secondary" className="gap-1.5">
                     <CalendarDays className="size-3.5" />
                     {tripLabel}
                   </Badge>
                   <Badge variant="outline" className="gap-1.5">
                     <UsersRound className="size-3.5" />
-                    {feedback.consent ? 'Approved' : 'Private'}
+                    {feedback.consent ? 'Onaylı' : 'Gizli'}
                   </Badge>
                   {feedback.staffResponseAt ? (
                     <Badge
@@ -185,10 +186,10 @@ function FeedbackRow({
                       className="gap-1.5 border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                     >
                       <CheckCircle2 className="size-3.5" />
-                      Followed up{feedback.staffResponseBy ? ` · ${feedback.staffResponseBy}` : ''}
+                      Takip Edildi{feedback.staffResponseBy ? ` · ${feedback.staffResponseBy}` : ''}
                     </Badge>
                   ) : pendingFollowUp ? (
-                    <Badge variant="destructive">Follow-up</Badge>
+                    <Badge variant="destructive">Takip Gerekli</Badge>
                   ) : null}
                 </div>
 
@@ -196,7 +197,7 @@ function FeedbackRow({
                   {contactLabel ? <span>{contactLabel}</span> : null}
                   {(feedback.stayFrom || feedback.stayTo) ? (
                     <span>
-                      Stay {stayFromLabel}{feedback.stayTo ? ` → ${stayToLabel}` : ''}
+                      Konaklama {stayFromLabel}{feedback.stayTo ? ` → ${stayToLabel}` : ''}
                     </span>
                   ) : null}
                 </CardDescription>
@@ -204,7 +205,7 @@ function FeedbackRow({
                 <div className="grid gap-2 md:grid-cols-2">
                   <div className="rounded-lg border border-emerald-500/15 bg-emerald-500/5 px-3 py-2">
                     <div className="text-[11px] font-medium uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-                      Positive
+                      Olumlu
                     </div>
                     <p className="mt-1 truncate text-sm text-foreground/90" title={feedback.positive.trim()}>
                       {positivePreview}
@@ -212,7 +213,7 @@ function FeedbackRow({
                   </div>
                   <div className="rounded-lg border border-destructive/15 bg-destructive/5 px-3 py-2">
                     <div className="text-[11px] font-medium uppercase tracking-wide text-destructive">
-                      Attention
+                      Dikkat
                     </div>
                     <p className="mt-1 truncate text-sm text-foreground/90" title={feedback.negative.trim()}>
                       {negativePreview}
@@ -240,18 +241,18 @@ function FeedbackRow({
       <CardContent className="space-y-4 border-t px-4 pb-4 pt-0 sm:px-5">
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {[
-            ['Cleanliness', feedback.cleanlinessRating],
-            ['Staff', feedback.staffRating],
-            ['Comfort', feedback.comfortRating],
-            ['Value', feedback.valueRating],
-            ['Food', feedback.foodRating],
+            ['Temizlik', feedback.cleanlinessRating],
+            ['Personel', feedback.staffRating],
+            ['Konfor', feedback.comfortRating],
+            ['Fiyat / Performans', feedback.valueRating],
+            ['Yiyecek & İçecek', feedback.foodRating],
             ['NPS', feedback.npsScore ?? null],
           ].map(([label, value]) => (
             <div key={label} className="rounded-lg border bg-muted/20 px-3 py-2">
               <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
               <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold">
                 {value === null ? (
-                  <span className="text-muted-foreground">Not rated</span>
+                  <span className="text-muted-foreground">Değerlendirilmedi</span>
                 ) : label === 'NPS' ? (
                   <span>{value}/10</span>
                 ) : (
@@ -268,18 +269,18 @@ function FeedbackRow({
         <div className="grid gap-3 md:grid-cols-2">
           <div className="rounded-lg border bg-emerald-500/5 p-3">
             <div className="text-[11px] font-medium uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-              Full positive note
+              Olumlu Yorumun Tamamı
             </div>
             <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-foreground/90">
-              {feedback.positive.trim() || 'No positive note added.'}
+              {feedback.positive.trim() || 'Olumlu not eklenmedi.'}
             </p>
           </div>
           <div className="rounded-lg border bg-destructive/5 p-3">
             <div className="text-[11px] font-medium uppercase tracking-wide text-destructive">
-              Full attention note
+              Dikkat Notunun Tamamı
             </div>
             <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-foreground/90">
-              {feedback.negative.trim() || 'No issue reported.'}
+              {feedback.negative.trim() || 'Sorun bildirilmedi.'}
             </p>
           </div>
         </div>
@@ -287,18 +288,18 @@ function FeedbackRow({
         <div className="space-y-3 rounded-lg border bg-muted/20 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              Follow-up &amp; Internal Action Note
+              Takip ve Dahili Aksiyon Notu
             </div>
             {feedback.staffResponseAt ? (
               <span className="text-xs text-muted-foreground">
-                Followed up{feedback.staffResponseBy ? ` by ${feedback.staffResponseBy}` : ''} · {formatDateTime(new Date(feedback.staffResponseAt))}
+                Takip edildi{feedback.staffResponseBy ? ` · ${feedback.staffResponseBy}` : ''} · {formatDateTime(new Date(feedback.staffResponseAt))}
               </span>
             ) : null}
           </div>
           <Textarea
             value={noteDraft}
             onChange={(event) => setNoteDraft(event.target.value)}
-            placeholder="Record internal follow-up actions, room outreach, or resolution notes…"
+            placeholder="Dahili takip aksiyonlarını, oda iletişimini veya çözüm notlarını kaydedin…"
             rows={3}
             maxLength={4000}
             disabled={saving}
@@ -310,7 +311,7 @@ function FeedbackRow({
               onClick={handleSaveFollowUp}
               disabled={saving}
             >
-              {saving ? 'Saving…' : feedback.staffResponseAt ? 'Update Follow-up' : 'Mark Followed Up'}
+              {saving ? 'Kaydediliyor…' : feedback.staffResponseAt ? 'Takibi Güncelle' : 'Takip Edildi Olarak İşaretle'}
             </Button>
           </div>
         </div>
@@ -342,6 +343,7 @@ export default function FeedbackManagementClient({ initialFeedbacks }: { initial
         feedback.email,
         feedback.roomNumber,
         feedback.tripType,
+        feedback.tripType ? TRIP_TYPE_LABELS[feedback.tripType] ?? '' : '',
         feedback.positive,
         feedback.negative,
         feedback.stayFrom,
@@ -378,9 +380,9 @@ export default function FeedbackManagementClient({ initialFeedbacks }: { initial
     <div className="space-y-6 p-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold">Guest Feedback</h1>
+          <h1 className="text-2xl font-semibold">Misafir Geri Bildirimleri</h1>
           <p className="text-sm text-muted-foreground">
-            Daily ratings and guest notes from the QR feedback form.
+            QR geri bildirim formundan gelen günlük puanlamalar ve misafir notları.
           </p>
         </div>
 
@@ -389,7 +391,7 @@ export default function FeedbackManagementClient({ initialFeedbacks }: { initial
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search guest, room, email or comment..."
+            placeholder="Misafir, oda, e-posta veya yorum ara..."
             className="pl-9"
           />
         </div>
@@ -399,33 +401,33 @@ export default function FeedbackManagementClient({ initialFeedbacks }: { initial
             onClick={async () => {
               try {
                 const res = await fetch('/api/admin/guest-feedback/report')
-                if (!res.ok) throw new Error('Could not generate report')
+                if (!res.ok) throw new Error('Rapor oluşturulamadı')
                 const blob = await res.blob()
                 const url = URL.createObjectURL(blob)
                 const a = document.createElement('a')
                 a.href = url
-                a.download = `guest-feedback-report.xlsx`
+                a.download = `misafir-geri-bildirim-raporu.xlsx`
                 document.body.appendChild(a)
                 a.click()
                 a.remove()
                 URL.revokeObjectURL(url)
-                toast.success('Excel report downloaded')
+                toast.success('Excel raporu indirildi')
               } catch (err) {
-                toast.error((err as Error).message || 'Report generation failed')
+                toast.error((err as Error).message || 'Rapor oluşturulamadı')
               }
             }}
           >
-            Export Excel
+            Excel İndir
           </Button>
         </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: 'Total feedback', value: totalCount, description: 'All submitted reviews' },
-          { label: 'Today', value: todayCount, description: 'Feedbacks submitted today' },
-          { label: 'Average rating', value: averageRating, description: 'Overall score across all guests' },
-          { label: 'Follow-ups', value: followUpCount, description: 'Low ratings or negative notes' },
+          { label: 'Toplam Geri Bildirim', value: totalCount, description: 'Gönderilen tüm değerlendirmeler' },
+          { label: 'Bugün', value: todayCount, description: 'Bugün gönderilen geri bildirimler' },
+          { label: 'Ortalama Puan', value: averageRating, description: 'Tüm misafirlerin genel puanı' },
+          { label: 'Takip Gerekli', value: followUpCount, description: 'Düşük puanlar veya olumsuz notlar' },
         ].map((stat) => (
           <Card key={stat.label} className="border-border/70 bg-card/80">
             <CardHeader className="pb-2">
@@ -451,7 +453,7 @@ export default function FeedbackManagementClient({ initialFeedbacks }: { initial
                   <div className="space-y-1">
                     <h2 className="text-base font-semibold sm:text-lg">{formatDateLabel(groupDate)}</h2>
                     <p className="text-xs text-muted-foreground sm:text-sm">
-                      {entries.length} submission{entries.length > 1 ? 's' : ''} · Average {groupAverage}/5
+                      {entries.length} kayıt · Ortalama {groupAverage}/5
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -459,7 +461,7 @@ export default function FeedbackManagementClient({ initialFeedbacks }: { initial
                       <Clock3 className="size-3.5" />
                       {dateKey}
                     </Badge>
-                    <Badge variant="secondary">{entries.length} items</Badge>
+                    <Badge variant="secondary">{entries.length} kayıt</Badge>
                   </div>
                 </div>
 
@@ -483,7 +485,7 @@ export default function FeedbackManagementClient({ initialFeedbacks }: { initial
           <Card className="border-dashed">
             <CardContent className="flex min-h-40 flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
               <MessageSquareText className="size-5" />
-              <p>No feedback matched your search.</p>
+              <p>Aramanızla eşleşen geri bildirim bulunamadı.</p>
             </CardContent>
           </Card>
         )}

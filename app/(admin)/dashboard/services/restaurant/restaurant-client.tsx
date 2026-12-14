@@ -3,6 +3,7 @@
 import { useState, useMemo, useRef, useEffect } from "react"
 import { toast } from "sonner"
 import { format } from "date-fns"
+import { tr } from "date-fns/locale"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -46,6 +47,18 @@ type MenuForm = { name: string; description: string; price: number; isVegetarian
 
 
 const EMPTY_FORM: MenuForm = { name: '', description: '', price: 0, isVegetarian: false, category: '', allergens: [] }
+
+const ALLERGEN_LABELS_TR: Record<string, string> = {
+  nuts: 'Kuruyemiş',
+  peanut: 'Yer Fıstığı',
+  gluten: 'Gluten',
+  dairy: 'Süt Ürünleri',
+  shellfish: 'Kabuklu Deniz Ürünleri',
+  soy: 'Soya',
+  egg: 'Yumurta',
+  sesame: 'Susam',
+  fish: 'Balık',
+}
 
 export default function RestaurantClient({
   initialRestaurants,
@@ -193,7 +206,7 @@ export default function RestaurantClient({
       setAllRestaurants((prev) => [...prev, newR])
       setTemplatesByRestaurant((prev) => ({ ...prev, [id]: [] }))
       setRestaurantDialogOpen(false)
-      toast.promise(createRestaurant(newR), { loading: 'Creating...', success: 'Restaurant created', error: 'Failed to create' })
+      toast.promise(createRestaurant(newR), { loading: 'Oluşturuluyor...', success: 'Restoran oluşturuldu', error: 'Oluşturulamadı' })
     } else {
       let updatedAllRestaurants = [...allRestaurants].map((r) => r.id === restaurantForm.id ? restaurantForm : r)
 
@@ -213,7 +226,7 @@ export default function RestaurantClient({
               cuisine: restaurantForm.cuisine,
               openTime: session.openTime,
               closeTime: session.closeTime,
-              description: `${session.name} selection`,
+              description: `${session.name} seçkisi`,
               reservation: false,
               orderIndex: 20
             }
@@ -225,7 +238,7 @@ export default function RestaurantClient({
               cuisine: restaurantForm.cuisine,
               openTime: session.openTime,
               closeTime: session.closeTime,
-              description: `${session.name} selection`,
+              description: `${session.name} seçkisi`,
               reservation: false,
             }).catch(console.error)
             updatedAllRestaurants = updatedAllRestaurants.map(x => 
@@ -240,7 +253,7 @@ export default function RestaurantClient({
       setAllRestaurants(updatedAllRestaurants)
       setRestaurantDialogOpen(false)
       const { id, ...data } = restaurantForm
-      toast.promise(updateRestaurant(id, data), { loading: 'Saving...', success: 'Restaurant updated', error: 'Failed to save' })
+      toast.promise(updateRestaurant(id, data), { loading: 'Kaydediliyor...', success: 'Restoran güncellendi', error: 'Kaydedilemedi' })
     }
   }
 
@@ -251,7 +264,7 @@ export default function RestaurantClient({
     setRestaurantDialogOpen(false)
     setAllRestaurants((prev) => prev.filter((r) => r.id !== id))
     setTemplatesByRestaurant((prev) => { const n = { ...prev }; delete n[id]; return n })
-    toast.promise(deleteRestaurant(id), { loading: 'Deleting...', success: 'Restaurant deleted', error: 'Failed to delete' })
+    toast.promise(deleteRestaurant(id), { loading: 'Siliniyor...', success: 'Restoran silindi', error: 'Silinemedi' })
   }
 
   // ── Template list handlers ──
@@ -269,9 +282,9 @@ export default function RestaurantClient({
       const newT: TemplateRow = { id, name: saveTemplateName.trim(), restaurantId: saveTemplateRestaurantId, createdAt: new Date(), itemCount: activeItemCountByRestaurant[saveTemplateRestaurantId] ?? 0 }
       setTemplatesByRestaurant((prev) => ({ ...prev, [saveTemplateRestaurantId]: [...(prev[saveTemplateRestaurantId] ?? []), newT] }))
       setSaveTemplateOpen(false)
-      toast.success('Template saved')
+      toast.success('Şablon kaydedildi')
     } catch {
-      toast.error('Failed to save template')
+      toast.error('Şablon kaydedilemedi')
     } finally {
       setSaveTemplateLoading(false)
     }
@@ -291,9 +304,9 @@ export default function RestaurantClient({
       const newT: TemplateRow = { id, name: addTemplateName.trim(), restaurantId: addTemplateRestaurantId, createdAt: new Date(), itemCount: 0 }
       setTemplatesByRestaurant((prev) => ({ ...prev, [addTemplateRestaurantId]: [...(prev[addTemplateRestaurantId] ?? []), newT] }))
       setAddTemplateOpen(false)
-      toast.success('Template created')
+      toast.success('Şablon oluşturuldu')
     } catch {
-      toast.error('Failed to create template')
+      toast.error('Şablon oluşturulamadı')
     } finally {
       setAddTemplateLoading(false)
     }
@@ -317,9 +330,9 @@ export default function RestaurantClient({
     setLoadConfirmOpen(false)
     try {
       await loadMenuTemplate(templateId, targetRestaurantId)
-      toast.success('Menu loaded from template')
+      toast.success('Şablon aktif menüye uygulandı')
     } catch {
-      toast.error('Failed to load template')
+      toast.error('Şablon uygulanamadı')
     } finally {
       setLoadingTemplateId(null)
       setPendingLoad(null)
@@ -338,9 +351,9 @@ export default function RestaurantClient({
         for (const rid of Object.keys(updated)) updated[rid] = updated[rid].filter((t) => t.id !== id)
         return updated
       })
-      toast.success('Template deleted')
+      toast.success('Şablon silindi')
     } catch {
-      toast.error('Failed to delete template')
+      toast.error('Şablon silinemedi')
     } finally {
       setDeletingTemplateId(null)
     }
@@ -362,7 +375,7 @@ export default function RestaurantClient({
         }))
         setTemplateItems(parsed)
     } catch {
-      toast.error('Failed to load template items')
+      toast.error('Şablon ürünleri yüklenemedi')
     } finally {
       setTemplateItemsLoading(false)
     }
@@ -413,7 +426,7 @@ export default function RestaurantClient({
       setTemplateItemDialogOpen(false)
       setTemplateIsDirty(true)
         toast.promise(updateTemplateItem(editingTemplateItem.id, { ...templateItemForm, imageUrl: templateItemImageUrl || null, allergens: templateItemForm.allergens ?? [] }), {
-        loading: 'Saving...', success: 'Item updated', error: 'Failed to update',
+        loading: 'Kaydediliyor...', success: 'Ürün güncellendi', error: 'Güncellenemedi',
       })
     } else {
       const tempId = `temp-${Date.now()}`
@@ -424,10 +437,10 @@ export default function RestaurantClient({
       try {
           const realId = await addTemplateItem(editingTemplate.id, { ...templateItemForm, imageUrl: templateItemImageUrl || null, allergens: templateItemForm.allergens ?? [] })
         setTemplateItems((prev) => prev.map((i) => i.id === tempId ? { ...i, id: realId } : i))
-        toast.success('Item added')
+        toast.success('Ürün eklendi')
       } catch {
         setTemplateItems((prev) => prev.filter((i) => i.id !== tempId))
-        toast.error('Failed to add item')
+        toast.error('Ürün eklenemedi')
       }
     }
   }
@@ -438,7 +451,7 @@ export default function RestaurantClient({
     setTemplateItems((prev) => prev.filter((i) => i.id !== id))
     setDeleteTemplateItemId(null)
     setTemplateIsDirty(true)
-    toast.promise(removeTemplateItem(id), { loading: 'Removing...', success: 'Item removed', error: 'Failed to remove' })
+    toast.promise(removeTemplateItem(id), { loading: 'Kaldırılıyor...', success: 'Ürün kaldırıldı', error: 'Kaldırılamadı' })
   }
 
   async function handleTemplateItemImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -451,11 +464,11 @@ export default function RestaurantClient({
       fd.append('itemId', editingTemplateItem?.id ?? crypto.randomUUID())
       const res = await fetch('/api/upload', { method: 'POST', body: fd })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Upload failed')
+      if (!res.ok) throw new Error(data.error ?? 'Yükleme başarısız oldu')
       setTemplateItemImageUrl(data.url)
-      toast.success('Image uploaded')
+      toast.success('Görsel yüklendi')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Upload failed')
+      toast.error(err instanceof Error ? err.message : 'Yükleme başarısız oldu')
     } finally {
       setTemplateItemImageUploading(false)
       e.target.value = ''
@@ -468,7 +481,7 @@ export default function RestaurantClient({
     const id = trimmed.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
     if (!categories.some((c) => c.id === id)) {
       setCategories((prev) => [...prev, { id, label: trimmed }])
-      toast.promise(createMenuCategory(id, trimmed), { loading: 'Adding...', success: 'Category added', error: 'Failed' })
+      toast.promise(createMenuCategory(id, trimmed), { loading: 'Ekleniyor...', success: 'Kategori eklendi', error: 'Eklenemedi' })
     }
     setTemplateItemForm((p) => ({ ...p, category: id }))
     setAddingTemplateCategory(false)
@@ -479,13 +492,13 @@ export default function RestaurantClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Restaurant Management</h1>
-        <p className="text-sm text-muted-foreground mt-1">Manage restaurant details and menu templates</p>
+        <h1 className="text-2xl font-semibold">Restoran Menüsü</h1>
+        <p className="text-sm text-muted-foreground mt-1">Restoran bilgilerini ve menü şablonlarını yönetin</p>
       </div>
 
       <Tabs value={mainTab} onValueChange={setMainTab}>
         <TabsList className="flex-wrap h-auto gap-1">
-          <TabsTrigger value="info">Restaurant Info</TabsTrigger>
+          <TabsTrigger value="info">Restoran Bilgileri</TabsTrigger>
           {restaurants.map((r) => (
             <TabsTrigger key={r.id} value={`menu-${r.id}`}>{r.name}</TabsTrigger>
           ))}
@@ -515,8 +528,8 @@ export default function RestaurantClient({
                     </div>
                     <div>
                       {r.reservation
-                        ? <Badge variant="outline" className="text-xs">Reservation Required</Badge>
-                        : <Badge variant="secondary" className="text-xs">Walk-in</Badge>}
+                        ? <Badge variant="outline" className="text-xs">Rezervasyon Gerekli</Badge>
+                        : <Badge variant="secondary" className="text-xs">Rezervasyonsuz</Badge>}
                     </div>
                     <p className="text-muted-foreground text-xs leading-relaxed">{r.description}</p>
                   </CardContent>
@@ -527,7 +540,7 @@ export default function RestaurantClient({
                 className="rounded-lg border-2 border-dashed bg-muted/20 min-h-[180px] flex flex-col items-center justify-center gap-2 text-muted-foreground hover:border-muted-foreground/50 hover:text-foreground transition-colors"
               >
                 <Plus className="h-8 w-8" />
-                <span className="text-sm font-medium">Add Restaurant</span>
+                <span className="text-sm font-medium">Restoran Ekle</span>
               </button>
             </div>
           </div>
@@ -538,15 +551,15 @@ export default function RestaurantClient({
           <TabsContent key={r.id} value={`menu-${r.id}`} className="mt-4 space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <h2 className="text-lg font-semibold">Menu Templates</h2>
+                <h2 className="text-lg font-semibold">Menü Şablonları</h2>
                 <p className="text-sm text-muted-foreground">{r.name}</p>
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" onClick={() => openSaveAsTemplate(r.id)}>
-                  <Save className="h-4 w-4 mr-2" />Save Current as Template
+                  <Save className="h-4 w-4 mr-2" />Şablon Olarak Kaydet
                 </Button>
                 <Button size="sm" onClick={() => openAddTemplate(r.id)}>
-                  <Plus className="h-4 w-4 mr-2" />Add Template
+                  <Plus className="h-4 w-4 mr-2" />Şablon Ekle
                 </Button>
               </div>
             </div>
@@ -554,10 +567,10 @@ export default function RestaurantClient({
             {(templatesByRestaurant[r.id] ?? []).length === 0 ? (
               <div className="rounded-lg border border-dashed p-12 flex flex-col items-center gap-3 text-muted-foreground">
                 <LayoutList className="h-10 w-10" />
-                <p className="font-medium">No templates yet</p>
-                <p className="text-sm text-center">Save the current menu as a template or create a new one.</p>
+                <p className="font-medium">Henüz şablon yok</p>
+                <p className="text-sm text-center">Mevcut menüyü şablon olarak kaydedin veya yeni bir şablon oluşturun.</p>
                 <Button variant="outline" size="sm" className="mt-2" onClick={() => openAddTemplate(r.id)}>
-                  <Plus className="h-4 w-4 mr-2" />Add your first template
+                  <Plus className="h-4 w-4 mr-2" />İlk şablonunuzu ekleyin
                 </Button>
               </div>
             ) : (
@@ -565,10 +578,10 @@ export default function RestaurantClient({
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-24">Actions</TableHead>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Items</TableHead>
-                      <TableHead className="hidden sm:table-cell">Created</TableHead>
+                      <TableHead className="w-24">İşlemler</TableHead>
+                      <TableHead>Ad</TableHead>
+                      <TableHead>Ürünler</TableHead>
+                      <TableHead className="hidden sm:table-cell">Oluşturulma</TableHead>
                       <TableHead className="w-12"></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -578,7 +591,7 @@ export default function RestaurantClient({
                         <TableCell>
                           <div className="flex gap-1">
                             <Button
-                              variant="ghost" size="icon" className="h-8 w-8" title="Load as active menu"
+                              variant="ghost" size="icon" className="h-8 w-8" title="Aktif menü olarak uygula"
                               disabled={loadingTemplateId === template.id}
                               onClick={() => openLoadConfirm(template.id, r.id)}
                             >
@@ -586,15 +599,15 @@ export default function RestaurantClient({
                                 ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                 : <Play className="h-3.5 w-3.5" />}
                             </Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit template items" onClick={() => openTemplateEdit(template)}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" title="Şablon ürünlerini düzenle" onClick={() => openTemplateEdit(template)}>
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>
                           </div>
                         </TableCell>
                         <TableCell className="font-medium">{template.name}</TableCell>
-                        <TableCell className="text-muted-foreground text-sm">{template.itemCount} items</TableCell>
+                        <TableCell className="text-muted-foreground text-sm">{template.itemCount} ürün</TableCell>
                         <TableCell className="hidden sm:table-cell text-muted-foreground text-sm">
-                          {format(new Date(template.createdAt), 'MMM d, yyyy')}
+                          {format(new Date(template.createdAt), 'd MMM yyyy', { locale: tr })}
                         </TableCell>
                         <TableCell>
                           <Button
@@ -621,23 +634,23 @@ export default function RestaurantClient({
       <Dialog open={restaurantDialogOpen} onOpenChange={setRestaurantDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{isAddMode ? 'Add Restaurant' : 'Edit Restaurant'}</DialogTitle>
+            <DialogTitle>{isAddMode ? 'Restoran Ekle' : 'Restoranı Düzenle'}</DialogTitle>
           </DialogHeader>
           {restaurantForm && (
             <div className="space-y-4 py-2">
               <div className="space-y-2">
-                <Label>Name</Label>
+                <Label>Ad</Label>
                 <Input value={restaurantForm.name} onChange={(e) => setRestaurantForm((p) => p && { ...p, name: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>Cuisine Type</Label>
+                <Label>Mutfak Türü</Label>
                 <Input value={restaurantForm.cuisine} onChange={(e) => setRestaurantForm((p) => p && { ...p, cuisine: e.target.value })} />
               </div>
               {restaurantForm.id === 'main-restaurant' || restaurantForm.id === 'a-la-carte' ? (
                 <div className="space-y-4 border-t pt-4 mt-4">
                   <div className="flex items-center justify-between">
                     <h4 className="font-semibold text-sm">
-                      {restaurantForm.id === 'main-restaurant' ? 'Meal Session Hours' : 'Cuisine & Theme Sessions'}
+                      {restaurantForm.id === 'main-restaurant' ? 'Öğün Servis Saatleri' : 'Mutfak ve Tema Oturumları'}
                     </h4>
                     <Button
                       type="button"
@@ -648,7 +661,7 @@ export default function RestaurantClient({
                         { id: `new-${Date.now()}`, name: "", openTime: restaurantForm.id === 'main-restaurant' ? "07:00" : "19:00", closeTime: restaurantForm.id === 'main-restaurant' ? "11:00" : "22:00", isNew: true }
                       ])}
                     >
-                      <Plus className="h-3.5 w-3.5 mr-1" /> Add Session
+                      <Plus className="h-3.5 w-3.5 mr-1" /> Oturum Ekle
                     </Button>
                   </div>
                   
@@ -657,7 +670,7 @@ export default function RestaurantClient({
                       <div key={session.id} className="flex gap-2 items-center bg-muted/30 p-2 rounded border">
                         <div className="flex-1 space-y-1.5">
                           <Input
-                            placeholder={restaurantForm.id === 'main-restaurant' ? "Session Name (e.g. Late Breakfast)" : "Cuisine Name (e.g. Italian)"}
+                            placeholder={restaurantForm.id === 'main-restaurant' ? "Oturum Adı (örn. Geç Kahvaltı)" : "Mutfak Adı (örn. İtalyan)"}
                             value={session.name}
                             onChange={(e) => setLocalSessions(prev => prev.map(s => s.id === session.id ? { ...s, name: e.target.value } : s))}
                             className="h-8 text-xs font-semibold"
@@ -699,7 +712,7 @@ export default function RestaurantClient({
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <Label>Opening Hours</Label>
+                  <Label>Çalışma Saatleri</Label>
                   <div className="flex items-center gap-2">
                     <input
                       type="time"
@@ -718,27 +731,27 @@ export default function RestaurantClient({
                 </div>
               )}
               <div className="space-y-2">
-                <Label>Description</Label>
+                <Label>Açıklama</Label>
                 <Textarea value={restaurantForm.description} onChange={(e) => setRestaurantForm((p) => p && { ...p, description: e.target.value })} rows={3} />
               </div>
               <div className="flex items-center gap-2">
                 <input type="checkbox" id="reservation" checked={restaurantForm.reservation}
                   onChange={(e) => setRestaurantForm((p) => p && { ...p, reservation: e.target.checked })}
                   className="h-4 w-4 rounded border" />
-                <Label htmlFor="reservation" className="cursor-pointer">Reservation Required</Label>
+                <Label htmlFor="reservation" className="cursor-pointer">Rezervasyon Gerekli</Label>
               </div>
             </div>
           )}
           <DialogFooter className="flex-col-reverse sm:flex-row sm:justify-between gap-2">
             {!isAddMode && restaurantForm && (
               <Button variant="destructive" size="sm" onClick={() => setConfirmDeleteRestaurantId(restaurantForm.id)}>
-                Delete Restaurant
+                Restoranı Sil
               </Button>
             )}
             <div className="flex gap-2 justify-end">
-              <Button variant="outline" onClick={() => setRestaurantDialogOpen(false)}>Cancel</Button>
+              <Button variant="outline" onClick={() => setRestaurantDialogOpen(false)}>İptal</Button>
               <Button onClick={handleRestaurantSave} disabled={!restaurantForm?.name.trim()}>
-                {isAddMode ? 'Create Restaurant' : 'Save Changes'}
+                {isAddMode ? 'Restoran Oluştur' : 'Kaydet'}
               </Button>
             </div>
           </DialogFooter>
@@ -749,12 +762,12 @@ export default function RestaurantClient({
       <AlertDialog open={!!confirmDeleteRestaurantId} onOpenChange={(open) => !open && setConfirmDeleteRestaurantId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Restaurant</AlertDialogTitle>
-            <AlertDialogDescription>This will permanently delete the restaurant and all its menu templates.</AlertDialogDescription>
+            <AlertDialogTitle>Restoranı Sil</AlertDialogTitle>
+            <AlertDialogDescription>Bu işlem restoranı ve tüm menü şablonlarını kalıcı olarak silecektir.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={handleRestaurantDelete}>Delete</AlertDialogAction>
+            <AlertDialogCancel>İptal</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={handleRestaurantDelete}>Sil</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -762,17 +775,17 @@ export default function RestaurantClient({
       {/* Save Current Menu as Template */}
       <Dialog open={saveTemplateOpen} onOpenChange={setSaveTemplateOpen}>
         <DialogContent className="sm:max-w-sm">
-          <DialogHeader><DialogTitle>Save Current Menu as Template</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Mevcut Menüyü Şablon Olarak Kaydet</DialogTitle></DialogHeader>
           <div className="space-y-2 py-2">
-            <Label>Template Name</Label>
-            <Input value={saveTemplateName} onChange={(e) => setSaveTemplateName(e.target.value)} placeholder="e.g. Summer Menu 2025"
+            <Label>Şablon Adı</Label>
+            <Input value={saveTemplateName} onChange={(e) => setSaveTemplateName(e.target.value)} placeholder="örn. Yaz Menüsü 2025"
               onKeyDown={(e) => { if (e.key === 'Enter') handleSaveAsTemplate() }} />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setSaveTemplateOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setSaveTemplateOpen(false)}>İptal</Button>
             <Button onClick={handleSaveAsTemplate} disabled={!saveTemplateName.trim() || saveTemplateLoading}>
               {saveTemplateLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Save as Template
+              Şablon Olarak Kaydet
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -781,17 +794,17 @@ export default function RestaurantClient({
       {/* Add Template */}
       <Dialog open={addTemplateOpen} onOpenChange={setAddTemplateOpen}>
         <DialogContent className="sm:max-w-sm">
-          <DialogHeader><DialogTitle>New Template</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Yeni Şablon</DialogTitle></DialogHeader>
           <div className="space-y-2 py-2">
-            <Label>Template Name</Label>
-            <Input value={addTemplateName} onChange={(e) => setAddTemplateName(e.target.value)} placeholder="e.g. Vegetarian Special"
+            <Label>Şablon Adı</Label>
+            <Input value={addTemplateName} onChange={(e) => setAddTemplateName(e.target.value)} placeholder="örn. Vejetaryen Özel"
               onKeyDown={(e) => { if (e.key === 'Enter') handleAddTemplate() }} />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAddTemplateOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setAddTemplateOpen(false)}>İptal</Button>
             <Button onClick={handleAddTemplate} disabled={!addTemplateName.trim() || addTemplateLoading}>
               {addTemplateLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Create Template
+              Şablon Oluştur
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -801,15 +814,15 @@ export default function RestaurantClient({
       <AlertDialog open={loadConfirmOpen} onOpenChange={(open) => { if (!open) { setLoadConfirmOpen(false); setPendingLoad(null) } }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Load Template</AlertDialogTitle>
+            <AlertDialogTitle>Şablonu Uygula</AlertDialogTitle>
             <AlertDialogDescription>
-              This will replace all current active menu items for this restaurant session with the template&apos;s items. This action cannot be undone.
+              Bu işlem, bu restoran oturumundaki tüm mevcut aktif menü ürünlerini şablonun ürünleriyle değiştirecektir. Bu işlem geri alınamaz.
             </AlertDialogDescription>
           </AlertDialogHeader>
           {(pendingLoad?.restaurantId === 'main-restaurant' || pendingLoad?.restaurantId === 'a-la-carte') && (
             <div className="space-y-2 py-3 border-t border-b my-2">
               <Label className="text-sm font-semibold">
-                {pendingLoad.restaurantId === 'main-restaurant' ? 'Select Target Meal Session' : 'Select Target Cuisine Menu'}
+                {pendingLoad.restaurantId === 'main-restaurant' ? 'Hedef Öğün Oturumunu Seçin' : 'Hedef Mutfak Menüsünü Seçin'}
               </Label>
               <Select value={selectedMealForLoad} onValueChange={setSelectedMealForLoad}>
                 <SelectTrigger className="w-full">
@@ -828,8 +841,8 @@ export default function RestaurantClient({
             </div>
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleLoadTemplate}>Load Template</AlertDialogAction>
+            <AlertDialogCancel>İptal</AlertDialogCancel>
+            <AlertDialogAction onClick={handleLoadTemplate}>Şablonu Uygula</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -838,12 +851,12 @@ export default function RestaurantClient({
       <AlertDialog open={!!deleteTemplateId} onOpenChange={(open) => !open && setDeleteTemplateId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Template</AlertDialogTitle>
-            <AlertDialogDescription>This will permanently delete this menu template and all its items.</AlertDialogDescription>
+            <AlertDialogTitle>Şablonu Sil</AlertDialogTitle>
+            <AlertDialogDescription>Bu işlem bu menü şablonunu ve tüm ürünlerini kalıcı olarak silecektir.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={handleDeleteTemplate}>Delete</AlertDialogAction>
+            <AlertDialogCancel>İptal</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={handleDeleteTemplate}>Sil</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -861,7 +874,7 @@ export default function RestaurantClient({
           }}
         >
           <DialogHeader>
-            <DialogTitle>Edit Template: {editingTemplate?.name}</DialogTitle>
+            <DialogTitle>Şablonu Düzenle: {editingTemplate?.name}</DialogTitle>
           </DialogHeader>
 
           {templateItemsLoading ? (
@@ -873,7 +886,7 @@ export default function RestaurantClient({
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex flex-wrap gap-2 min-w-0">
                   <Button variant={templateCategoryFilter === 'all' ? 'default' : 'outline'} size="sm" onClick={() => setTemplateCategoryFilter('all')}>
-                    All ({templateItemCounts.all ?? 0})
+                    Tümü ({templateItemCounts.all ?? 0})
                   </Button>
                   {categories.map((cat) => (
                     <Button key={cat.id} variant={templateCategoryFilter === cat.id ? 'default' : 'outline'} size="sm" onClick={() => setTemplateCategoryFilter(cat.id)}>
@@ -882,15 +895,15 @@ export default function RestaurantClient({
                   ))}
                 </div>
                 <Button size="sm" onClick={openAddTemplateItem}>
-                  <Plus className="h-4 w-4 mr-2" />Add Item
+                  <Plus className="h-4 w-4 mr-2" />Ürün Ekle
                 </Button>
               </div>
 
               {templateItems.length === 0 ? (
                 <div className="rounded-lg border border-dashed p-8 flex flex-col items-center gap-2 text-muted-foreground">
-                  <p className="text-sm">No items in this template yet.</p>
+                  <p className="text-sm">Bu şablonda henüz ürün bulunmuyor.</p>
                   <Button variant="outline" size="sm" onClick={openAddTemplateItem}>
-                    <Plus className="h-4 w-4 mr-2" />Add First Item
+                    <Plus className="h-4 w-4 mr-2" />İlk Ürünü Ekle
                   </Button>
                 </div>
               ) : (
@@ -898,11 +911,11 @@ export default function RestaurantClient({
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Category</TableHead>
-                        <TableHead>Price</TableHead>
-                        <TableHead className="hidden lg:table-cell">Description</TableHead>
-                        <TableHead className="w-20 text-right">Actions</TableHead>
+                        <TableHead>Ad</TableHead>
+                        <TableHead>Kategori</TableHead>
+                        <TableHead>Fiyat</TableHead>
+                        <TableHead className="hidden lg:table-cell">Açıklama</TableHead>
+                        <TableHead className="w-20 text-right">İşlemler</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -948,7 +961,7 @@ export default function RestaurantClient({
           )}
 
           <DialogFooter>
-            <Button variant="outline" onClick={requestCloseTemplateEdit}>Close</Button>
+            <Button variant="outline" onClick={requestCloseTemplateEdit}>Kapat</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -957,12 +970,12 @@ export default function RestaurantClient({
       <AlertDialog open={unsavedChangesAlertOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Close template editor?</AlertDialogTitle>
-            <AlertDialogDescription>You have made changes to this template. All changes are already saved to the database.</AlertDialogDescription>
+            <AlertDialogTitle>Şablon düzenleyicisi kapatılsın mı?</AlertDialogTitle>
+            <AlertDialogDescription>Bu şablonda değişiklikler yaptınız. Tüm değişiklikler veritabanına zaten kaydedildi.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setUnsavedChangesAlertOpen(false)}>Keep Editing</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { setUnsavedChangesAlertOpen(false); closeTemplateEdit() }}>Close</AlertDialogAction>
+            <AlertDialogCancel onClick={() => setUnsavedChangesAlertOpen(false)}>Düzenlemeye Devam Et</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { setUnsavedChangesAlertOpen(false); closeTemplateEdit() }}>Kapat</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -971,12 +984,12 @@ export default function RestaurantClient({
       <AlertDialog open={!!deleteTemplateItemId} onOpenChange={(open) => !open && setDeleteTemplateItemId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove Item</AlertDialogTitle>
-            <AlertDialogDescription>This will permanently remove this item from the template.</AlertDialogDescription>
+            <AlertDialogTitle>Ürünü Kaldır</AlertDialogTitle>
+            <AlertDialogDescription>Bu işlem bu ürünü şablondan kalıcı olarak kaldıracaktır.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={handleTemplateItemDelete}>Remove</AlertDialogAction>
+            <AlertDialogCancel>İptal</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={handleTemplateItemDelete}>Kaldır</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -985,28 +998,28 @@ export default function RestaurantClient({
       <Dialog open={templateItemDialogOpen} onOpenChange={setTemplateItemDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editingTemplateItem ? 'Edit Item' : 'Add Item'}</DialogTitle>
+            <DialogTitle>{editingTemplateItem ? 'Ürünü Düzenle' : 'Ürün Ekle'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label>Name</Label>
-              <Input value={templateItemForm.name} onChange={(e) => setTemplateItemForm((p) => ({ ...p, name: e.target.value }))} placeholder="e.g. Filet Mignon" />
+              <Label>Ad</Label>
+              <Input value={templateItemForm.name} onChange={(e) => setTemplateItemForm((p) => ({ ...p, name: e.target.value }))} placeholder="örn. Fileto Bonfile" />
             </div>
             <div className="space-y-2">
-              <Label>Description</Label>
+              <Label>Açıklama</Label>
               <Textarea value={templateItemForm.description} onChange={(e) => setTemplateItemForm((p) => ({ ...p, description: e.target.value }))} rows={3} />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Price ($)</Label>
+                <Label>Fiyat ($)</Label>
                 <Input type="number" min="0" step="0.01" value={templateItemForm.price}
                   onChange={(e) => setTemplateItemForm((p) => ({ ...p, price: parseFloat(e.target.value) || 0 }))} />
               </div>
               <div className="space-y-2">
-                <Label>Category</Label>
+                <Label>Kategori</Label>
                 {addingTemplateCategory ? (
                   <div className="flex gap-2">
-                    <Input autoFocus value={newTemplateCategoryName} onChange={(e) => setNewTemplateCategoryName(e.target.value)} placeholder="e.g. Beverages"
+                    <Input autoFocus value={newTemplateCategoryName} onChange={(e) => setNewTemplateCategoryName(e.target.value)} placeholder="örn. İçecekler"
                       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddTemplateCategory() } }} />
                     <Button type="button" size="icon" variant="default" onClick={handleAddTemplateCategory} disabled={!newTemplateCategoryName.trim()}><Plus className="h-4 w-4" /></Button>
                     <Button type="button" size="icon" variant="ghost" onClick={() => { setAddingTemplateCategory(false); setNewTemplateCategoryName('') }}><X className="h-4 w-4" /></Button>
@@ -1016,12 +1029,12 @@ export default function RestaurantClient({
                     if (v === '__add_new__') { setAddingTemplateCategory(true); setNewTemplateCategoryName('') }
                     else setTemplateItemForm((p) => ({ ...p, category: v }))
                   }}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Kategori seçin" /></SelectTrigger>
                     <SelectContent>
                       {categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}
                       <SelectSeparator />
                       <SelectItem value="__add_new__">
-                        <span className="flex items-center gap-2 text-muted-foreground"><Plus className="h-3.5 w-3.5" />Add Category...</span>
+                        <span className="flex items-center gap-2 text-muted-foreground"><Plus className="h-3.5 w-3.5" />Kategori Ekle...</span>
                       </SelectItem>
                     </SelectContent>
                   </Select>
@@ -1029,17 +1042,17 @@ export default function RestaurantClient({
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Image</Label>
+              <Label>Görsel</Label>
               <input ref={templateItemFileInputRef} type="file" accept="image/*" className="hidden" onChange={handleTemplateItemImageUpload} />
               {templateItemImageUrl ? (
                 <div className="relative group rounded-md overflow-hidden border h-40">
-                  <img src={templateItemImageUrl} alt="Preview" className="h-full w-full object-cover" />
+                  <img src={templateItemImageUrl} alt="Önizleme" className="h-full w-full object-cover" />
                   <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                     <Button type="button" size="sm" variant="secondary" onClick={() => templateItemFileInputRef.current?.click()} disabled={templateItemImageUploading}>
-                      <Upload className="h-3.5 w-3.5 mr-1.5" />Change
+                      <Upload className="h-3.5 w-3.5 mr-1.5" />Değiştir
                     </Button>
                     <Button type="button" size="sm" variant="destructive" disabled={templateItemImageUploading} onClick={() => setTemplateItemImageUrl('')}>
-                      <X className="h-3.5 w-3.5 mr-1.5" />Remove
+                      <X className="h-3.5 w-3.5 mr-1.5" />Kaldır
                     </Button>
                   </div>
                   {templateItemImageUploading && (
@@ -1052,8 +1065,8 @@ export default function RestaurantClient({
                 <button type="button" onClick={() => templateItemFileInputRef.current?.click()} disabled={templateItemImageUploading}
                   className="w-full h-40 rounded-md border-2 border-dashed border-muted-foreground/30 hover:border-muted-foreground/60 transition-colors flex flex-col items-center justify-center gap-2 text-muted-foreground disabled:opacity-50">
                   {templateItemImageUploading
-                    ? <><Loader2 className="h-7 w-7 animate-spin" /><span className="text-sm">Uploading...</span></>
-                    : <><Upload className="h-7 w-7" /><span className="text-sm font-medium">Click to upload image</span><span className="text-xs">PNG, JPG, WebP · max 4 MB</span></>}
+                    ? <><Loader2 className="h-7 w-7 animate-spin" /><span className="text-sm">Yükleniyor...</span></>
+                    : <><Upload className="h-7 w-7" /><span className="text-sm font-medium">Görsel yüklemek için tıklayın</span><span className="text-xs">PNG, JPG, WebP · maks. 4 MB</span></>}
                 </button>
               )}
             </div>
@@ -1061,15 +1074,15 @@ export default function RestaurantClient({
               <input type="checkbox" id="ti-vegetarian" checked={templateItemForm.isVegetarian}
                 onChange={(e) => setTemplateItemForm((p) => ({ ...p, isVegetarian: e.target.checked }))}
                 className="h-4 w-4 rounded border" />
-              <Label htmlFor="ti-vegetarian" className="cursor-pointer">Vegetarian</Label>
+              <Label htmlFor="ti-vegetarian" className="cursor-pointer">Vejetaryen</Label>
             </div>
             <div className="space-y-2">
-              <Label>Allergens</Label>
+              <Label>Alerjenler</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className="w-full justify-between">
-                    <span className="text-left truncate">{(templateItemForm.allergens ?? []).length > 0 ? (templateItemForm.allergens ?? []).map(id => ALLERGENS.find(a=>a.id===id)?.label ?? id).join(', ') : 'Select allergens'}</span>
-                    <span className="text-xs text-muted-foreground">{(templateItemForm.allergens ?? []).length} selected</span>
+                    <span className="text-left truncate">{(templateItemForm.allergens ?? []).length > 0 ? (templateItemForm.allergens ?? []).map(id => ALLERGEN_LABELS_TR[id] ?? ALLERGENS.find(a=>a.id===id)?.label ?? id).join(', ') : 'Alerjen seçin'}</span>
+                    <span className="text-xs text-muted-foreground">{(templateItemForm.allergens ?? []).length} seçili</span>
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent>
@@ -1088,14 +1101,14 @@ export default function RestaurantClient({
                               })}
                               className="h-4 w-4"
                             />
-                            <span>{a.label}</span>
+                            <span>{ALLERGEN_LABELS_TR[a.id] ?? a.label}</span>
                           </label>
                         )
                       })}
                     </div>
                     <div className="flex gap-2 justify-end">
-                      <Button variant="ghost" size="sm" onClick={() => setTemplateItemForm((p) => ({ ...p, allergens: [] }))}>Clear</Button>
-                      <Button size="sm" onClick={() => { /* popover will close automatically on outside click */ }}>Done</Button>
+                      <Button variant="ghost" size="sm" onClick={() => setTemplateItemForm((p) => ({ ...p, allergens: [] }))}>Temizle</Button>
+                      <Button size="sm" onClick={() => { /* popover will close automatically on outside click */ }}>Tamam</Button>
                     </div>
                   </div>
                 </PopoverContent>
@@ -1103,9 +1116,9 @@ export default function RestaurantClient({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setTemplateItemDialogOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setTemplateItemDialogOpen(false)}>İptal</Button>
             <Button onClick={handleTemplateItemSave} disabled={!templateItemForm.name.trim()}>
-              {editingTemplateItem ? 'Save Changes' : 'Add to Template'}
+              {editingTemplateItem ? 'Kaydet' : 'Şablona Ekle'}
             </Button>
           </DialogFooter>
         </DialogContent>

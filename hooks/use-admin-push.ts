@@ -51,7 +51,7 @@ export function useAdminPush() {
 
   const subscribe = useCallback(async (): Promise<{ ok: true } | { error: string }> => {
     const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
-    if (!vapidKey) return { error: 'Push notifications are not configured (missing VAPID key).' }
+    if (!vapidKey) return { error: 'Anlık bildirimler yapılandırılmamış (VAPID anahtarı eksik).' }
 
     setIsBusy(true)
     try {
@@ -61,7 +61,7 @@ export function useAdminPush() {
       const permission = await Notification.requestPermission()
       if (permission !== 'granted') {
         setStatus(permission === 'denied' ? 'denied' : 'idle')
-        return { error: 'Browser notification permission was not granted.' }
+        return { error: 'Tarayıcı bildirim izni verilmedi.' }
       }
 
       const subscription = await registration.pushManager.subscribe({
@@ -71,7 +71,7 @@ export function useAdminPush() {
 
       const json = subscription.toJSON()
       if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
-        return { error: 'Could not read push subscription keys.' }
+        return { error: 'Bildirim abonelik anahtarları okunamadı.' }
       }
 
       const result = await subscribeAdminPush({
@@ -86,7 +86,7 @@ export function useAdminPush() {
       setStatus('subscribed')
       return { ok: true }
     } catch {
-      return { error: 'Failed to enable notifications on this device.' }
+      return { error: 'Bu cihazda bildirimler etkinleştirilemedi.' }
     } finally {
       setIsBusy(false)
     }
@@ -104,7 +104,7 @@ export function useAdminPush() {
       setStatus('idle')
       return { ok: true }
     } catch {
-      return { error: 'Failed to disable notifications.' }
+      return { error: 'Bildirimler devre dışı bırakılamadı.' }
     } finally {
       setIsBusy(false)
     }

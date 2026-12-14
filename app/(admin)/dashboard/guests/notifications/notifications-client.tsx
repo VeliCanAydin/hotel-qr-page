@@ -39,15 +39,15 @@ const LOCALE_LABELS: Record<Locale, string> = {
 }
 
 const DESTINATIONS: { value: string; label: string }[] = [
-  { value: "/portal",              label: "Guest Portal"     },
-  { value: "/portal/requests",     label: "My Requests"      },
-  { value: "/events",              label: "Events"           },
-  { value: "/portal/room-service", label: "Room Service"     },
-  { value: "/restaurants",         label: "Restaurants"      },
+  { value: "/portal",              label: "Misafir Portalı"  },
+  { value: "/portal/requests",     label: "Taleplerim"       },
+  { value: "/events",              label: "Etkinlikler"      },
+  { value: "/portal/room-service", label: "Oda Servisi"      },
+  { value: "/restaurants",         label: "Restoranlar"      },
   { value: "/spa",                 label: "Spa"              },
   { value: "/wellness",            label: "Wellness"         },
-  { value: "/hotel-info",          label: "Hotel Info"       },
-  { value: "custom",               label: "Custom path..."   },
+  { value: "/hotel-info",          label: "Otel Bilgileri"   },
+  { value: "custom",               label: "Özel yol..."      },
 ]
 
 const EMPTY_TEXTS: Record<Locale, NotificationText> = {
@@ -77,7 +77,7 @@ const RECOVERY_TEXTS: Record<Locale, NotificationText> = {
 }
 
 function formatDateTime(date: Date): string {
-  return new Date(date).toLocaleString("en-GB", {
+  return new Date(date).toLocaleString("tr-TR", {
     day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
   })
 }
@@ -135,12 +135,12 @@ export default function NotificationsClient({
     setIsSending(true)
     const promise = sendCustomNotification({ target, path: path.trim(), texts })
     toast.promise(promise, {
-      loading: "Sending notification...",
+      loading: "Bildirim gönderiliyor...",
       success: (sent) =>
         sent.sentCount > 0
-          ? `Notification delivered to ${sent.sentCount} device${sent.sentCount === 1 ? "" : "s"}`
-          : "Sent — but no subscribed devices received it",
-      error: (err) => (err instanceof Error ? err.message : "Failed to send notification"),
+          ? `Bildirim ${sent.sentCount} cihaza iletildi`
+          : "Gönderildi — ancak abone cihaz bulunamadığı için kimseye ulaşmadı",
+      error: (err) => (err instanceof Error ? err.message : "Bildirim gönderilemedi"),
     })
     try {
       const sent = await promise
@@ -156,83 +156,83 @@ export default function NotificationsClient({
   return (
     <div className="flex flex-col gap-6 p-6">
       <div>
-        <h1 className="text-2xl font-semibold">Notifications</h1>
+        <h1 className="text-2xl font-semibold">Bildirimler</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Send custom push notifications to in-house guests — hotel-wide or to a single room
+          Konaklayan misafirlere özel anlık bildirimler gönderin — tüm otele veya tek bir odaya
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">In-House Guests</CardTitle>
+            <CardTitle className="text-sm font-medium">Konaklayan Misafirler</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{recipients.length}</div>
-            <p className="text-xs text-muted-foreground">active reservations today</p>
+            <p className="text-xs text-muted-foreground">bugün aktif rezervasyon</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Subscribed Guests</CardTitle>
+            <CardTitle className="text-sm font-medium">Abone Misafirler</CardTitle>
             <BellRing className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{subscribedGuests}</div>
-            <p className="text-xs text-muted-foreground">enabled push notifications</p>
+            <p className="text-xs text-muted-foreground">anlık bildirimleri etkinleştiren</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Reachable Devices</CardTitle>
+            <CardTitle className="text-sm font-medium">Erişilebilir Cihazlar</CardTitle>
             <MonitorSmartphone className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalDevices}</div>
-            <p className="text-xs text-muted-foreground">registered for push delivery</p>
+            <p className="text-xs text-muted-foreground">anlık bildirim için kayıtlı</p>
           </CardContent>
         </Card>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Compose Notification</CardTitle>
+          <CardTitle>Bildirim Oluştur</CardTitle>
           <CardDescription>
-            English is required and used as the fallback; other languages are optional. Each
-            guest receives the text matching their portal language.
+            İngilizce metin zorunludur ve yedek (fallback) dil olarak kullanılır; diğer diller isteğe
+            bağlıdır. Her misafir kendi portal diline uygun metni alır.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
-              <Label>Recipient</Label>
+              <Label>Alıcı</Label>
               <Select value={target} onValueChange={setTarget}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">
-                    All in-house guests ({totalDevices} device{totalDevices === 1 ? "" : "s"})
+                    Tüm konaklayan misafirler ({totalDevices} cihaz)
                   </SelectItem>
                   {recipients.map((r) => (
                     <SelectItem key={r.reservationCode} value={r.reservationCode}>
-                      Room {r.roomNumber} — {r.guestName}
+                      Oda {r.roomNumber} — {r.guestName}
                       {r.deviceCount === 0
-                        ? " (no devices)"
-                        : ` (${r.deviceCount} device${r.deviceCount === 1 ? "" : "s"})`}
+                        ? " (cihaz yok)"
+                        : ` (${r.deviceCount} cihaz)`}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               {targetDevices === 0 && (
                 <p className="text-xs text-amber-600 dark:text-amber-400">
-                  This recipient has no subscribed devices — the notification won&apos;t reach anyone.
+                  Bu alıcının abone cihazı yok — bildirim kimseye ulaşmayacaktır.
                 </p>
               )}
             </div>
             <div className="flex flex-col gap-2">
-              <Label>Opens On Tap</Label>
+              <Label>Dokunulduğunda Açılacak Sayfa</Label>
               <Select value={destination} onValueChange={setDestination}>
                 <SelectTrigger>
                   <SelectValue />
@@ -245,7 +245,7 @@ export default function NotificationsClient({
               </Select>
               {destination === "custom" && (
                 <Input
-                  placeholder="/portal (path without language prefix)"
+                  placeholder="/portal (dil öneki olmadan yol)"
                   value={customPath}
                   onChange={(e) => setCustomPath(e.target.value)}
                 />
@@ -270,13 +270,13 @@ export default function NotificationsClient({
               <TabsContent key={locale} value={locale} className="flex flex-col gap-4 pt-2">
                 {locale !== "en" && (
                   <p className="text-xs text-muted-foreground">
-                    Optional — guests using {LOCALE_LABELS[locale]} receive the English text if
-                    left empty.
+                    İsteğe bağlı — boş bırakılırsa {LOCALE_LABELS[locale]} kullanan misafirlere
+                    İngilizce metin gönderilir.
                   </p>
                 )}
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor={`title-${locale}`}>Title</Label>
+                    <Label htmlFor={`title-${locale}`}>Başlık</Label>
                     <span className="text-xs text-muted-foreground">
                       {texts[locale].title.length}/{TITLE_MAX}
                     </span>
@@ -284,14 +284,14 @@ export default function NotificationsClient({
                   <Input
                     id={`title-${locale}`}
                     maxLength={TITLE_MAX}
-                    placeholder={locale === "en" ? "e.g. Pool party tonight!" : ""}
+                    placeholder={locale === "en" ? "Örn: Pool party tonight!" : ""}
                     value={texts[locale].title}
                     onChange={(e) => setText(locale, "title", e.target.value)}
                   />
                 </div>
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor={`body-${locale}`}>Message</Label>
+                    <Label htmlFor={`body-${locale}`}>Mesaj</Label>
                     <span className="text-xs text-muted-foreground">
                       {texts[locale].body.length}/{BODY_MAX}
                     </span>
@@ -302,7 +302,7 @@ export default function NotificationsClient({
                     maxLength={BODY_MAX}
                     placeholder={
                       locale === "en"
-                        ? "e.g. Join us at the main pool at 21:00 for live music and cocktails."
+                        ? "Örn: Join us at the main pool at 21:00 for live music and cocktails."
                         : ""
                     }
                     value={texts[locale].body}
@@ -319,7 +319,7 @@ export default function NotificationsClient({
               onClick={() => (target === "all" ? setConfirmOpen(true) : handleSend())}
             >
               <Send className="h-4 w-4 mr-1" />
-              {target === "all" ? "Send to All Guests" : "Send Notification"}
+              {target === "all" ? "Tüm Misafirlere Gönder" : "Bildirim Gönder"}
             </Button>
           </div>
         </CardContent>
@@ -327,23 +327,23 @@ export default function NotificationsClient({
 
       <Card>
         <CardHeader>
-          <CardTitle>Sent Notifications</CardTitle>
-          <CardDescription>The 50 most recent staff-sent notifications</CardDescription>
+          <CardTitle>Gönderilen Bildirimler</CardTitle>
+          <CardDescription>Personel tarafından gönderilen son 50 bildirim</CardDescription>
         </CardHeader>
         <CardContent>
           {history.length === 0 ? (
             <p className="text-sm text-muted-foreground py-4 text-center">
-              No notifications sent yet.
+              Henüz bildirim gönderilmedi.
             </p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Sent</TableHead>
-                  <TableHead>Notification</TableHead>
-                  <TableHead>Recipient</TableHead>
-                  <TableHead className="text-right">Devices</TableHead>
-                  <TableHead>By</TableHead>
+                  <TableHead>Gönderim</TableHead>
+                  <TableHead>Bildirim</TableHead>
+                  <TableHead>Alıcı</TableHead>
+                  <TableHead className="text-right">Cihaz</TableHead>
+                  <TableHead>Gönderen</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -358,7 +358,7 @@ export default function NotificationsClient({
                     </TableCell>
                     <TableCell>
                       {n.target === "all" ? (
-                        <Badge variant="secondary">All guests</Badge>
+                        <Badge variant="secondary">Tüm misafirler</Badge>
                       ) : (
                         <span className="text-sm">{n.targetLabel}</span>
                       )}
@@ -376,16 +376,15 @@ export default function NotificationsClient({
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Send to all in-house guests?</AlertDialogTitle>
+            <AlertDialogTitle>Tüm konaklayan misafirlere gönderilsin mi?</AlertDialogTitle>
             <AlertDialogDescription>
-              &ldquo;{texts.en.title}&rdquo; will be pushed to {totalDevices} device
-              {totalDevices === 1 ? "" : "s"} across {subscribedGuests} guest
-              {subscribedGuests === 1 ? "" : "s"}. This cannot be undone.
+              &ldquo;{texts.en.title}&rdquo; bildirimi {subscribedGuests} misafire ait {totalDevices} cihaza
+              gönderilecektir. Bu işlem geri alınamaz.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleSend}>Send Now</AlertDialogAction>
+            <AlertDialogCancel>İptal</AlertDialogCancel>
+            <AlertDialogAction onClick={handleSend}>Şimdi Gönder</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

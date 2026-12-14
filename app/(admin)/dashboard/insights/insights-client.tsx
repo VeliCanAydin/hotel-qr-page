@@ -33,6 +33,59 @@ import { generateAndCacheWeeklySummary } from '@/lib/actions/insights'
 import type { InsightsData, RecoveryFeedbackItem } from '@/lib/queries/admin-insights'
 import type { WeeklyAiSummary } from '@/lib/insights'
 
+const CATEGORY_AVERAGE_LABELS: Record<string, string> = {
+  cleanliness: 'Temizlik',
+  staff: 'Personel',
+  comfort: 'Konfor',
+  value: 'Fiyat / Performans',
+  food: 'Yiyecek & İçecek',
+}
+
+const TRIP_TYPE_LABELS: Record<string, string> = {
+  business: 'İş',
+  leisure: 'Tatil',
+  family: 'Aile',
+  solo: 'Tek Kişilik',
+  couple: 'Çift',
+  unspecified: 'Belirtilmemiş',
+}
+
+const CANCELLED_BY_LABELS: Record<string, string> = {
+  guest: 'Misafir',
+  staff: 'Personel',
+  admin: 'Personel',
+  system: 'Sistem',
+}
+
+const FUNNEL_STEP_LABELS: Record<string, string> = {
+  rs_menu_view: 'Oda Servisi Açıldı',
+  rs_cart_add: 'Sepete Eklendi',
+  rs_checkout_click: 'Sipariş Ver Tıklandı',
+  rs_order_db: 'Oluşturulan Siparişler',
+  spa_view: 'Spa Sayfası Görüntülendi',
+  spa_detail: 'Bakım Detayı Açıldı',
+  spa_reserve_open: 'Rezervasyon Paneli Açıldı',
+  spa_contact_click: 'Telefon / WhatsApp Tıklandı',
+  restaurant_view: 'Restoranlar Görüntülendi',
+  restaurant_detail: 'Restoran Detayı Açıldı',
+  restaurant_reserve_open: 'Rezervasyon Paneli Açıldı',
+  restaurant_contact_click: 'Telefon / WhatsApp Tıklandı',
+}
+
+const AI_TOPIC_LABELS: Record<string, { label: string; actionLabel: string }> = {
+  wifi: { label: 'Wi-Fi ve İnternet', actionLabel: 'Otel Bilgilerini Düzenle' },
+  transfer: { label: 'Havalimanı ve Transfer', actionLabel: 'Çevre Rehberini Düzenle' },
+  pool_beach: { label: 'Havuz ve Plaj', actionLabel: 'Plaj ve Havuzları Düzenle' },
+  spa_wellness: { label: 'Spa ve Wellness', actionLabel: 'Spa Bilgilerini Düzenle' },
+  dining_bars: { label: 'Restoranlar ve Barlar', actionLabel: 'Restoranları Düzenle' },
+  kids: { label: 'Çocuk Kulübü ve Aile', actionLabel: 'Çocuk Bakımını Düzenle' },
+  room_service: { label: 'Oda Servisi ve Havlular', actionLabel: 'Oda Servisini Düzenle' },
+  checkout_policy: { label: 'Giriş / Çıkış Kuralları', actionLabel: 'Kuralları Düzenle' },
+  allergen: { label: 'Alerjenler ve Beslenme', actionLabel: 'Menüleri İncele' },
+  events: { label: 'Etkinlikler ve Eğlence', actionLabel: 'Etkinlikleri Yönet' },
+  other: { label: 'Genel Sorular', actionLabel: 'Misafir Bildirimi Gönder' },
+}
+
 function DeltaBadge({ delta }: { delta: number | null }) {
   if (delta === null) return null
   const positive = delta >= 0
@@ -53,10 +106,10 @@ function DeltaBadge({ delta }: { delta: number | null }) {
 
 function formatSla(minutes: number | null): string {
   if (minutes === null) return '—'
-  if (minutes < 60) return `${minutes}m`
+  if (minutes < 60) return `${minutes} dk`
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
-  return m > 0 ? `${h}h ${m}m` : `${h}h`
+  return m > 0 ? `${h} sa ${m} dk` : `${h} sa`
 }
 
 function RecoveryFeedbackCard({
@@ -78,13 +131,13 @@ function RecoveryFeedbackCard({
     setSaving(true)
     try {
       const updated = await updateGuestFeedbackFollowUp(item.id, {
-        staffActionNote: note.trim() || 'Followed up with in-house guest',
+        staffActionNote: note.trim() || 'Konaklayan misafirle takip görüşmesi yapıldı',
       })
-      if (!updated) throw new Error('Feedback not found')
-      toast.success(`Room ${item.roomNumber} marked followed up`)
+      if (!updated) throw new Error('Geri bildirim bulunamadı')
+      toast.success(`Oda ${item.roomNumber} takip edildi olarak işaretlendi`)
       onResolved(item.id)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save follow-up')
+      toast.error(err instanceof Error ? err.message : 'Takip kaydedilemedi')
     } finally {
       setSaving(false)
     }
@@ -96,7 +149,7 @@ function RecoveryFeedbackCard({
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold">
-              Room {item.roomNumber} · {item.guestName}
+              Oda {item.roomNumber} · {item.guestName}
             </span>
             <Badge variant="destructive" className="gap-1">
               <Star className="h-3 w-3 fill-current" />
@@ -111,10 +164,10 @@ function RecoveryFeedbackCard({
               }
             >
               {item.nightsLeft === 0
-                ? 'Checking out today'
+                ? 'Bugün çıkış yapıyor'
                 : item.nightsLeft === 1
-                  ? 'Checking out tomorrow'
-                  : `${item.nightsLeft} nights left`}
+                  ? 'Yarın çıkış yapıyor'
+                  : `${item.nightsLeft} gece kaldı`}
             </Badge>
           </div>
           {item.negative.trim() && (
@@ -129,7 +182,7 @@ function RecoveryFeedbackCard({
                 href={`/dashboard/guests/notifications?target=${encodeURIComponent(item.reservationCode)}&preset=recovery`}
               >
                 <Send className="h-3.5 w-3.5 mr-1.5" />
-                Recovery Push
+                Kurtarma Bildirimi
               </Link>
             </Button>
           )}
@@ -141,7 +194,7 @@ function RecoveryFeedbackCard({
               onClick={() => setNoteOpen((v) => !v)}
             >
               <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
-              {noteOpen ? 'Cancel' : 'Follow Up'}
+              {noteOpen ? 'İptal' : 'Takip Et'}
             </Button>
           )}
         </div>
@@ -152,13 +205,13 @@ function RecoveryFeedbackCard({
           <Textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="What action did Guest Relations take? (e.g., called room, sent fruit basket, resolved AC issue)"
+            placeholder="Misafir İlişkileri hangi aksiyonu aldı? (örn. oda arandı, meyve sepeti gönderildi, klima sorunu giderildi)"
             rows={2}
             disabled={saving}
           />
           <div className="flex justify-end">
             <Button type="button" size="sm" onClick={handleResolve} disabled={saving}>
-              {saving ? 'Saving…' : 'Mark Followed Up'}
+              {saving ? 'Kaydediliyor…' : 'Takip Edildi Olarak İşaretle'}
             </Button>
           </div>
         </div>
@@ -186,9 +239,9 @@ function FunnelCard({
         {steps.map((step) => (
           <div key={step.key} className="space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium">{step.label}</span>
+              <span className="font-medium">{FUNNEL_STEP_LABELS[step.key] ?? step.label}</span>
               <span className="tabular-nums text-muted-foreground">
-                {step.count} · {step.conversionPct}%
+                {step.count} · %{step.conversionPct}
               </span>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
@@ -237,13 +290,13 @@ export default function InsightsClient({
 
   async function handleCopyExecutiveSummary() {
     const aiBlock = aiSummary
-      ? `\n\nAI Comment Themes (${aiSummary.weekKey}):\n${aiSummary.executiveBrief}\n• Top Praise: ${aiSummary.topPraise.join(' | ')}\n• Top Complaints: ${aiSummary.topComplaints.join(' | ')}\n• Next Actions: ${aiSummary.recommendedActions.join(' | ')}`
+      ? `\n\nAI Yorum Temaları (${aiSummary.weekKey}):\n${aiSummary.executiveBrief}\n• Öne Çıkan Övgüler: ${aiSummary.topPraise.join(' | ')}\n• Öne Çıkan Şikayetler: ${aiSummary.topComplaints.join(' | ')}\n• Önerilen Aksiyonlar: ${aiSummary.recommendedActions.join(' | ')}`
       : ''
     try {
       await navigator.clipboard.writeText(`${data.ruleBasedSummaryText}${aiBlock}`)
-      toast.success('Executive summary copied to clipboard')
+      toast.success('Yönetici özeti panoya kopyalandı')
     } catch {
-      toast.error('Could not copy summary')
+      toast.error('Özet kopyalanamadı')
     }
   }
 
@@ -256,9 +309,9 @@ export default function InsightsClient({
         return
       }
       setAiSummary(result.summary)
-      toast.success('Weekly AI comment summary updated')
+      toast.success('Haftalık AI yorum özeti güncellendi')
     } catch {
-      toast.error('Failed to generate AI summary')
+      toast.error('AI özeti oluşturulamadı')
     } finally {
       setGeneratingAi(false)
     }
@@ -272,9 +325,9 @@ export default function InsightsClient({
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Operational Insights</h1>
+          <h1 className="text-2xl font-semibold">Operasyonel Analizler</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Actionable recovery alerts, SLA &amp; revenue summary, and QR engagement — zero external SaaS.
+            Aksiyon odaklı servis kurtarma uyarıları, SLA ve gelir özeti ile QR etkileşimi.
           </p>
         </div>
         <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 p-1 self-start">
@@ -284,7 +337,7 @@ export default function InsightsClient({
             variant={data.rangeDays === 7 ? 'default' : 'ghost'}
             onClick={() => switchRange(7)}
           >
-            Last 7 days
+            Son 7 gün
           </Button>
           <Button
             type="button"
@@ -292,7 +345,7 @@ export default function InsightsClient({
             variant={data.rangeDays === 30 ? 'default' : 'ghost'}
             onClick={() => switchRange(30)}
           >
-            Last 30 days
+            Son 30 gün
           </Button>
         </div>
       </div>
@@ -305,7 +358,7 @@ export default function InsightsClient({
         <TabsList className="grid w-full max-w-xl grid-cols-3">
           <TabsTrigger value="radar" className="gap-2">
             <Flame className="h-4 w-4" />
-            Action Radar
+            Aksiyon Radarı
             {radarCount > 0 && (
               <Badge variant="destructive" className="h-5 px-1.5 text-[10px]">
                 {radarCount}
@@ -314,11 +367,11 @@ export default function InsightsClient({
           </TabsTrigger>
           <TabsTrigger value="operations" className="gap-2">
             <TrendingUp className="h-4 w-4" />
-            Operations
+            Operasyon
           </TabsTrigger>
           <TabsTrigger value="qr" className="gap-2">
             <QrCode className="h-4 w-4" />
-            QR &amp; Funnels
+            QR ve Huniler
           </TabsTrigger>
         </TabsList>
 
@@ -328,9 +381,9 @@ export default function InsightsClient({
             <Card className="border-dashed">
               <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
                 <CheckCircle2 className="h-8 w-8 text-emerald-500" />
-                <p className="font-medium">All clear — no urgent items right now</p>
+                <p className="font-medium">Her şey yolunda — şu anda acil bir durum yok</p>
                 <p className="text-sm text-muted-foreground max-w-md">
-                  No unhappy in-house guests, overdue orders/tickets, or recurring room issues were detected.
+                  Memnuniyetsiz konaklayan misafir, geciken sipariş/talep veya tekrarlayan oda arızası tespit edilmedi.
                 </p>
               </CardContent>
             </Card>
@@ -343,10 +396,10 @@ export default function InsightsClient({
                     <div>
                       <h2 className="text-base font-semibold flex items-center gap-2">
                         <AlertTriangle className="h-4 w-4 text-destructive" />
-                        In-House Service Recovery
+                        Konaklayan Misafir Servis Kurtarma
                       </h2>
                       <p className="text-xs text-muted-foreground">
-                        Guests currently staying who left a low rating or open complaint — sorted by soonest checkout.
+                        Düşük puan veren veya açık şikayeti bulunan konaklayan misafirler — en yakın çıkış tarihine göre sıralıdır.
                       </p>
                     </div>
                   </div>
@@ -370,16 +423,16 @@ export default function InsightsClient({
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-semibold">
-                                {comp.roomNumber ? `Room ${comp.roomNumber} · ` : ''}
+                                {comp.roomNumber ? `Oda ${comp.roomNumber} · ` : ''}
                                 {comp.guestName}
                               </span>
-                              <Badge variant="destructive">Complaint</Badge>
+                              <Badge variant="destructive">Şikayet</Badge>
                               <Badge variant="outline">{comp.issueCategory}</Badge>
                               {comp.nightsLeft !== null && (
                                 <Badge variant="secondary">
                                   {comp.nightsLeft <= 1
-                                    ? 'Checking out soon'
-                                    : `${comp.nightsLeft} nights left`}
+                                    ? 'Yakında çıkış yapıyor'
+                                    : `${comp.nightsLeft} gece kaldı`}
                                 </Badge>
                               )}
                             </div>
@@ -393,13 +446,13 @@ export default function InsightsClient({
                                   href={`/dashboard/guests/notifications?target=${encodeURIComponent(comp.reservationCode)}&preset=recovery`}
                                 >
                                   <Send className="h-3.5 w-3.5 mr-1.5" />
-                                  Recovery Push
+                                  Kurtarma Bildirimi
                                 </Link>
                               </Button>
                             )}
                             <Button asChild size="sm">
                               <Link href="/dashboard/guests/support-requests">
-                                Open Ticket
+                                Talebi Aç
                                 <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
                               </Link>
                             </Button>
@@ -416,7 +469,7 @@ export default function InsightsClient({
                 <section className="space-y-3">
                   <h2 className="text-base font-semibold flex items-center gap-2">
                     <Clock className="h-4 w-4 text-amber-500" />
-                    SLA Waiting Alerts
+                    SLA Bekleme Uyarıları
                   </h2>
                   <div className="grid gap-3 md:grid-cols-2">
                     {data.radar.slaAlerts.map((alert) => (
@@ -425,13 +478,13 @@ export default function InsightsClient({
                           <CardContent className="flex items-center justify-between p-4">
                             <div className="space-y-0.5">
                               <div className="flex items-center gap-2">
-                                <Badge variant="outline">Room {alert.roomNumber}</Badge>
+                                <Badge variant="outline">Oda {alert.roomNumber}</Badge>
                                 <span className="text-sm font-medium">{alert.label}</span>
                               </div>
                               <p className="text-xs text-muted-foreground">
                                 {alert.kind === 'order'
-                                  ? 'Pending room service order (>30m)'
-                                  : 'Unanswered support request (>2h)'}
+                                  ? 'Bekleyen oda servisi siparişi (>30 dk)'
+                                  : 'Yanıtlanmamış destek talebi (>2 sa)'}
                               </p>
                             </div>
                             <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30">
@@ -451,10 +504,10 @@ export default function InsightsClient({
                   <div>
                     <h2 className="text-base font-semibold flex items-center gap-2">
                       <Wrench className="h-4 w-4 text-blue-500" />
-                      Maintenance &amp; Issue Hotspots (Last 14 days)
+                      Tekrarlayan Oda ve Kat Arızaları (Son 14 gün)
                     </h2>
                     <p className="text-xs text-muted-foreground">
-                      Rooms or floors with 2+ support requests — ideal for preventive maintenance checks.
+                      2 veya daha fazla destek talebi açılan odalar ve katlar — önleyici bakım kontrolleri için idealdir.
                     </p>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -463,10 +516,10 @@ export default function InsightsClient({
                         <CardContent className="p-4 space-y-2">
                           <div className="flex items-center justify-between">
                             <span className="font-semibold">
-                              Room {spot.roomNumber}
-                              {spot.floor !== null ? ` · Floor ${spot.floor}` : ''}
+                              Oda {spot.roomNumber}
+                              {spot.floor !== null ? ` · ${spot.floor}. Kat` : ''}
                             </span>
-                            <Badge variant="destructive">{spot.count} tickets</Badge>
+                            <Badge variant="destructive">{spot.count} talep</Badge>
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {spot.categories.map((cat) => (
@@ -477,7 +530,7 @@ export default function InsightsClient({
                           </div>
                           <Button asChild size="sm" variant="outline" className="w-full mt-1">
                             <Link href="/dashboard/guests/support-requests">
-                              Inspect Support Log
+                              Destek Kayıtlarını İncele
                               <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
                             </Link>
                           </Button>
@@ -499,16 +552,16 @@ export default function InsightsClient({
               <div>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <Sparkles className="h-4 w-4 text-primary" />
-                  Executive Briefing ({data.weekKey})
+                  Yönetici Özeti ({data.weekKey})
                 </CardTitle>
                 <CardDescription>
-                  Instant rule-based numbers + optional on-demand AI summary of written comments (cached weekly).
+                  Anlık kural tabanlı metrikler + yazılı yorumların isteğe bağlı AI özeti (haftalık önbelleklenir).
                 </CardDescription>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button type="button" size="sm" variant="outline" onClick={handleCopyExecutiveSummary}>
                   <Copy className="h-3.5 w-3.5 mr-1.5" />
-                  Copy Summary
+                  Özeti Kopyala
                 </Button>
                 <Button
                   type="button"
@@ -521,7 +574,7 @@ export default function InsightsClient({
                   ) : (
                     <Sparkles className="h-3.5 w-3.5 mr-1.5" />
                   )}
-                  {aiSummary ? 'Refresh AI Summary' : 'Generate AI Summary'}
+                  {aiSummary ? 'AI Özetini Yenile' : 'AI Yorum Özeti Üret'}
                 </Button>
               </div>
             </CardHeader>
@@ -534,11 +587,11 @@ export default function InsightsClient({
                 <div className="space-y-3 rounded-lg border border-primary/20 bg-primary/5 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                     <span className="font-semibold text-foreground">
-                      AI Comment Synthesis ({aiSummary.reviewCount} reviews/complaints)
+                      AI Yorum Sentezi ({aiSummary.reviewCount} yorum/şikayet)
                     </span>
                     <span>
-                      Cached · {aiSummary.provider} ·{' '}
-                      {new Date(aiSummary.generatedAt).toLocaleString('en-GB', {
+                      Önbellekte · {aiSummary.provider} ·{' '}
+                      {new Date(aiSummary.generatedAt).toLocaleString('tr-TR', {
                         day: '2-digit',
                         month: 'short',
                         hour: '2-digit',
@@ -549,7 +602,7 @@ export default function InsightsClient({
                   <p className="text-sm">{aiSummary.executiveBrief}</p>
                   <div className="grid gap-3 md:grid-cols-3 text-xs">
                     <div className="space-y-1">
-                      <p className="font-semibold text-emerald-700 dark:text-emerald-300">Top Praise</p>
+                      <p className="font-semibold text-emerald-700 dark:text-emerald-300">Öne Çıkan Övgüler</p>
                       <ul className="list-disc pl-4 space-y-1">
                         {aiSummary.topPraise.map((p, i) => (
                           <li key={i}>{p}</li>
@@ -557,7 +610,7 @@ export default function InsightsClient({
                       </ul>
                     </div>
                     <div className="space-y-1">
-                      <p className="font-semibold text-destructive">Top Complaints</p>
+                      <p className="font-semibold text-destructive">Öne Çıkan Şikayetler</p>
                       <ul className="list-disc pl-4 space-y-1">
                         {aiSummary.topComplaints.map((c, i) => (
                           <li key={i}>{c}</li>
@@ -565,7 +618,7 @@ export default function InsightsClient({
                       </ul>
                     </div>
                     <div className="space-y-1">
-                      <p className="font-semibold text-primary">Recommended Actions</p>
+                      <p className="font-semibold text-primary">Önerilen Aksiyonlar</p>
                       <ul className="list-disc pl-4 space-y-1">
                         {aiSummary.recommendedActions.map((a, i) => (
                           <li key={i}>{a}</li>
@@ -576,8 +629,10 @@ export default function InsightsClient({
                 </div>
               ) : !data.aiSummaryConfigured ? (
                 <p className="text-xs text-muted-foreground">
-                  Tip: Set <code className="font-mono">GEMINI_API_KEY</code> or{' '}
-                  <code className="font-mono">OPENAI_API_KEY</code> in <code className="font-mono">.env.local</code> to enable one-click multilingual comment summarization.
+                  İpucu: Tek tıkla çok dilli yorum özetlemeyi etkinleştirmek için{' '}
+                  <code className="font-mono">.env.local</code> dosyasına{' '}
+                  <code className="font-mono">GEMINI_API_KEY</code> veya{' '}
+                  <code className="font-mono">OPENAI_API_KEY</code> ekleyin.
                 </p>
               ) : null}
             </CardContent>
@@ -588,13 +643,13 @@ export default function InsightsClient({
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle className="text-base">Room Service Performance</CardTitle>
-                  <CardDescription>Revenue, SLA turnaround, peak hours &amp; top items</CardDescription>
+                  <CardTitle className="text-base">Oda Servisi Performansı</CardTitle>
+                  <CardDescription>Gelir, SLA teslim süreleri, yoğun saatler ve en çok sipariş edilen ürünler</CardDescription>
                 </div>
                 {canManageRoomService && (
                   <Button asChild size="sm" variant="outline">
                     <Link href="/dashboard/services/room-service">
-                      Manage Menu
+                      Menüyü Yönet
                       <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
                     </Link>
                   </Button>
@@ -604,41 +659,41 @@ export default function InsightsClient({
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="rounded-lg border p-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-muted-foreground">Revenue</span>
+                      <span className="text-xs text-muted-foreground">Gelir</span>
                       <DeltaBadge delta={data.orders.revenueDeltaPct} />
                     </div>
                     <p className="mt-1 text-2xl font-bold tabular-nums">
                       ${data.orders.revenue.toFixed(2)}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {data.orders.count} orders · AOV ${data.orders.avgOrderValue.toFixed(2)}
+                      {data.orders.count} sipariş · Ort. Sepet ${data.orders.avgOrderValue.toFixed(2)}
                     </p>
                   </div>
                   <div className="rounded-lg border p-3">
-                    <span className="text-xs text-muted-foreground">Avg Confirm Time</span>
+                    <span className="text-xs text-muted-foreground">Ort. Onay Süresi</span>
                     <p className="mt-1 text-2xl font-bold tabular-nums">
                       {formatSla(data.orders.prepSla.avgMinutes)}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Median {formatSla(data.orders.prepSla.medianMinutes)} ({data.orders.prepSla.count} tracked)
+                      Medyan {formatSla(data.orders.prepSla.medianMinutes)} ({data.orders.prepSla.count} kayıt)
                     </p>
                   </div>
                   <div className="rounded-lg border p-3">
-                    <span className="text-xs text-muted-foreground">Avg Delivery SLA</span>
+                    <span className="text-xs text-muted-foreground">Ort. Teslimat SLA</span>
                     <p className="mt-1 text-2xl font-bold tabular-nums">
                       {formatSla(data.orders.deliverySla.avgMinutes)}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Median {formatSla(data.orders.deliverySla.medianMinutes)} ({data.orders.deliverySla.count} tracked)
+                      Medyan {formatSla(data.orders.deliverySla.medianMinutes)} ({data.orders.deliverySla.count} kayıt)
                     </p>
                   </div>
                   <div className="rounded-lg border p-3">
-                    <span className="text-xs text-muted-foreground">Cancellations</span>
+                    <span className="text-xs text-muted-foreground">İptaller</span>
                     <p className="mt-1 text-2xl font-bold tabular-nums">
                       {data.orders.cancelledCount}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {data.orders.cancellationRatePct}% of all orders
+                      %{data.orders.cancellationRatePct} iptal oranı
                     </p>
                   </div>
                 </div>
@@ -646,14 +701,14 @@ export default function InsightsClient({
                 {/* Hourly Demand Bar Chart */}
                 <div className="space-y-2">
                   <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Orders by Hour (Hotel Time)
+                    Saatlik Sipariş Dağılımı (Otel Saati)
                   </p>
                   <div className="grid grid-cols-12 sm:grid-cols-24 gap-1 items-end h-24 pt-2">
                     {data.orders.hourly.map((bucket) => (
                       <div
                         key={bucket.hour}
                         className="flex flex-col items-center gap-1 h-full justify-end"
-                        title={`${bucket.label}: ${bucket.count} orders`}
+                        title={`${bucket.label}: ${bucket.count} sipariş`}
                       >
                         <div
                           className="w-full rounded-t bg-primary/80 min-h-[2px]"
@@ -674,10 +729,10 @@ export default function InsightsClient({
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
                     <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      Top Ordered Items
+                      En Çok Sipariş Edilen Ürünler
                     </p>
                     {data.orders.topItems.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No orders in this window.</p>
+                      <p className="text-xs text-muted-foreground">Bu dönemde sipariş bulunmuyor.</p>
                     ) : (
                       <div className="space-y-2">
                         {data.orders.topItems.map((item) => (
@@ -687,7 +742,7 @@ export default function InsightsClient({
                           >
                             <span className="font-medium truncate">{item.name}</span>
                             <span className="text-xs text-muted-foreground tabular-nums shrink-0 ml-2">
-                              {item.quantity}x · ${item.revenue.toFixed(2)}
+                              {item.quantity} adet · ${item.revenue.toFixed(2)}
                             </span>
                           </div>
                         ))}
@@ -697,10 +752,10 @@ export default function InsightsClient({
 
                   <div className="space-y-2">
                     <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      Cancellation Reasons
+                      İptal Nedenleri
                     </p>
                     {data.orders.cancellationReasons.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No cancellations in this window.</p>
+                      <p className="text-xs text-muted-foreground">Bu dönemde iptal bulunmuyor.</p>
                     ) : (
                       <div className="space-y-2">
                         {data.orders.cancellationReasons.map((r, i) => (
@@ -710,7 +765,7 @@ export default function InsightsClient({
                           >
                             <span className="truncate">{r.reason}</span>
                             <Badge variant="outline" className="shrink-0 ml-2">
-                              {r.cancelledBy} · {r.count}
+                              {CANCELLED_BY_LABELS[r.cancelledBy] ?? r.cancelledBy} · {r.count}
                             </Badge>
                           </div>
                         ))}
@@ -727,21 +782,21 @@ export default function InsightsClient({
             {data.support && (
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Support &amp; Housekeeping SLA</CardTitle>
+                  <CardTitle className="text-base">Destek ve Kat Hizmetleri SLA</CardTitle>
                   <CardDescription>
-                    {data.support.count} tickets · {data.support.resolvedCount} resolved
+                    {data.support.count} talep · {data.support.resolvedCount} çözüldü
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-lg border p-3">
-                      <span className="text-xs text-muted-foreground">Avg First Response</span>
+                      <span className="text-xs text-muted-foreground">Ort. İlk Yanıt</span>
                       <p className="mt-1 text-xl font-bold tabular-nums">
                         {formatSla(data.support.firstResponseSla.avgMinutes)}
                       </p>
                     </div>
                     <div className="rounded-lg border p-3">
-                      <span className="text-xs text-muted-foreground">Avg Resolution</span>
+                      <span className="text-xs text-muted-foreground">Ort. Çözüm Süresi</span>
                       <p className="mt-1 text-xl font-bold tabular-nums">
                         {formatSla(data.support.resolutionSla.avgMinutes)}
                       </p>
@@ -750,10 +805,10 @@ export default function InsightsClient({
 
                   <div className="space-y-2">
                     <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      By Category
+                      Kategoriye Göre
                     </p>
                     {data.support.categories.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No requests in this window.</p>
+                      <p className="text-xs text-muted-foreground">Bu dönemde talep bulunmuyor.</p>
                     ) : (
                       data.support.categories.map((cat) => (
                         <div key={cat.category} className="space-y-1">
@@ -778,15 +833,15 @@ export default function InsightsClient({
             {data.satisfaction && (
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Guest Satisfaction &amp; NPS</CardTitle>
+                  <CardTitle className="text-base">Misafir Memnuniyeti ve NPS</CardTitle>
                   <CardDescription>
-                    {data.satisfaction.count} reviews in last {data.rangeDays} days
+                    Son {data.rangeDays} günde {data.satisfaction.count} değerlendirme
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-lg border p-3">
-                      <span className="text-xs text-muted-foreground">Average Rating</span>
+                      <span className="text-xs text-muted-foreground">Ortalama Puan</span>
                       <p className="mt-1 text-xl font-bold tabular-nums">
                         {data.satisfaction.avgRating !== null
                           ? `${data.satisfaction.avgRating.toFixed(1)}/5`
@@ -794,7 +849,7 @@ export default function InsightsClient({
                       </p>
                     </div>
                     <div className="rounded-lg border p-3">
-                      <span className="text-xs text-muted-foreground">NPS Score</span>
+                      <span className="text-xs text-muted-foreground">NPS Skoru</span>
                       <p className="mt-1 text-xl font-bold tabular-nums">
                         {data.satisfaction.nps.nps !== null
                           ? `${data.satisfaction.nps.nps > 0 ? '+' : ''}${data.satisfaction.nps.nps}`
@@ -805,12 +860,12 @@ export default function InsightsClient({
 
                   <div className="space-y-2">
                     <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      Category Averages
+                      Kategori Ortalamaları
                     </p>
                     {data.satisfaction.categoryAverages.map((cat) => (
                       <div key={cat.key} className="space-y-1">
                         <div className="flex justify-between text-xs">
-                          <span>{cat.label}</span>
+                          <span>{CATEGORY_AVERAGE_LABELS[cat.key] ?? cat.label}</span>
                           <span className="tabular-nums text-muted-foreground">
                             {cat.avg !== null ? `${cat.avg.toFixed(1)}/5 (${cat.count})` : '—'}
                           </span>
@@ -828,8 +883,8 @@ export default function InsightsClient({
                   {data.satisfaction.tripTypes.length > 0 && (
                     <div className="flex flex-wrap gap-2 pt-1">
                       {data.satisfaction.tripTypes.map((tt) => (
-                        <Badge key={tt.tripType} variant="secondary" className="capitalize">
-                          {tt.tripType}: {tt.avgRating}/5 ({tt.count})
+                        <Badge key={tt.tripType} variant="secondary">
+                          {TRIP_TYPE_LABELS[tt.tripType] ?? tt.tripType}: {tt.avgRating}/5 ({tt.count})
                         </Badge>
                       ))}
                     </div>
@@ -846,13 +901,13 @@ export default function InsightsClient({
             {/* QR Scans */}
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-base">Top QR Placements</CardTitle>
-                <CardDescription>Scans tagged via ?src=...</CardDescription>
+                <CardTitle className="text-base">En Çok Taranan QR Noktaları</CardTitle>
+                <CardDescription>?src=... parametresiyle izlenen taramalar</CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
                 {data.analytics.qrScans.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
-                    No tagged QR scans yet. Generate and print a QR code below to start tracking placements.
+                    Henüz etiketli QR taraması yok. Konum takibine başlamak için aşağıdan bir QR kod oluşturup yazdırın.
                   </p>
                 ) : (
                   data.analytics.qrScans.map((row) => (
@@ -871,12 +926,12 @@ export default function InsightsClient({
             {/* Top Modules */}
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-base">Most Visited Modules</CardTitle>
-                <CardDescription>Session-deduplicated guest views</CardDescription>
+                <CardTitle className="text-base">En Çok Ziyaret Edilen Modüller</CardTitle>
+                <CardDescription>Oturum bazında tekilleştirilmiş misafir görüntülemeleri</CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
                 {data.analytics.moduleViews.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No module views recorded in this window.</p>
+                  <p className="text-xs text-muted-foreground">Bu dönemde modül görüntülemesi kaydedilmedi.</p>
                 ) : (
                   data.analytics.moduleViews.map((row) => (
                     <div
@@ -894,19 +949,19 @@ export default function InsightsClient({
             {/* Guest Languages */}
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-base">Guest Language Mix</CardTitle>
-                <CardDescription>Active browsing languages</CardDescription>
+                <CardTitle className="text-base">Misafir Dil Dağılımı</CardTitle>
+                <CardDescription>Aktif görüntüleme dilleri</CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
                 {data.analytics.localeBreakdown.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No language activity recorded yet.</p>
+                  <p className="text-xs text-muted-foreground">Henüz dil aktivitesi kaydedilmedi.</p>
                 ) : (
                   data.analytics.localeBreakdown.map((row) => (
                     <div key={row.locale} className="space-y-1">
                       <div className="flex justify-between text-xs">
                         <span className="uppercase font-medium">{row.locale}</span>
                         <span className="tabular-nums text-muted-foreground">
-                          {row.count} ({row.pct}%)
+                          {row.count} (%{row.pct})
                         </span>
                       </div>
                       <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
@@ -922,18 +977,18 @@ export default function InsightsClient({
           {/* Conversion Funnels */}
           <div className="grid gap-4 lg:grid-cols-3">
             <FunnelCard
-              title="Room Service Funnel"
-              description="Menu → Cart → Checkout → Placed Order"
+              title="Oda Servisi Hunisi"
+              description="Menü → Sepet → Ödeme → Sipariş"
               steps={data.analytics.roomServiceFunnel}
             />
             <FunnelCard
-              title="Spa Interest Funnel"
-              description="Page → Treatment → Reserve Drawer → Contact"
+              title="Spa İlgi Hunisi"
+              description="Sayfa → Bakım → Rezervasyon → İletişim"
               steps={data.analytics.spaFunnel}
             />
             <FunnelCard
-              title="Restaurant Interest Funnel"
-              description="Page → Details → Reserve Drawer → Contact"
+              title="Restoran İlgi Hunisi"
+              description="Sayfa → Detay → Rezervasyon → İletişim"
               steps={data.analytics.restaurantFunnel}
             />
           </div>
@@ -944,24 +999,24 @@ export default function InsightsClient({
               <div>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <Bot className="h-4 w-4" />
-                  AI Assistant Top Guest Questions
+                  AI Asistan En Sık Misafir Soruları
                 </CardTitle>
                 <CardDescription>
-                  Rule-based topic classification (zero extra AI cost) — jump straight to update unclear hotel info.
+                  Kural tabanlı konu sınıflandırması (ek AI maliyeti olmadan) — eksik otel bilgilerini doğrudan güncelleyin.
                 </CardDescription>
               </div>
               <div className="flex flex-wrap gap-2 text-xs">
-                <Badge variant="outline">{data.analytics.aiUsage.requests} chats</Badge>
-                <Badge variant="outline">${data.analytics.aiUsage.totalCostUsd.toFixed(4)} cost</Badge>
+                <Badge variant="outline">{data.analytics.aiUsage.requests} sohbet</Badge>
+                <Badge variant="outline">${data.analytics.aiUsage.totalCostUsd.toFixed(4)} maliyet</Badge>
                 {data.analytics.aiUsage.avgLatencyMs !== null && (
-                  <Badge variant="outline">{data.analytics.aiUsage.avgLatencyMs}ms avg</Badge>
+                  <Badge variant="outline">{data.analytics.aiUsage.avgLatencyMs} ms ort.</Badge>
                 )}
               </div>
             </CardHeader>
             <CardContent>
               {data.analytics.aiTopics.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  No AI chat topics logged in this window yet.
+                  Bu dönemde henüz AI sohbet konusu kaydedilmedi.
                 </p>
               ) : (
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -971,12 +1026,14 @@ export default function InsightsClient({
                       className="flex items-center justify-between gap-2 rounded-lg border p-3"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-medium truncate">{topic.label}</p>
-                        <p className="text-xs text-muted-foreground">{topic.count} questions</p>
+                        <p className="text-sm font-medium truncate">
+                          {AI_TOPIC_LABELS[topic.topic]?.label ?? topic.label}
+                        </p>
+                        <p className="text-xs text-muted-foreground">{topic.count} soru</p>
                       </div>
                       <Button asChild size="sm" variant="outline" className="shrink-0">
                         <Link href={topic.href}>
-                          {topic.actionLabel}
+                          {AI_TOPIC_LABELS[topic.topic]?.actionLabel ?? topic.actionLabel}
                           <ArrowRight className="h-3 w-3 ml-1" />
                         </Link>
                       </Button>

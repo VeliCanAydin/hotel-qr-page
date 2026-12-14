@@ -5,6 +5,23 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useAdminPush } from '@/hooks/use-admin-push'
 
+const PUSH_ERROR_MESSAGES: Record<string, string> = {
+  'Push notifications are not configured (missing VAPID key).':
+    'Anlık bildirimler yapılandırılmamış (VAPID anahtarı eksik).',
+  'Browser notification permission was not granted.':
+    'Tarayıcı bildirim izni verilmedi.',
+  'Could not read push subscription keys.':
+    'Bildirim abonelik anahtarları okunamadı.',
+  'Failed to enable notifications on this device.':
+    'Bu cihazda bildirimler açılamadı.',
+  'Failed to disable notifications.':
+    'Bildirimler kapatılamadı.',
+}
+
+function formatPushError(error: string): string {
+  return PUSH_ERROR_MESSAGES[error] ?? error
+}
+
 export function AdminPushToggle() {
   const { status, isBusy, subscribe, unsubscribe } = useAdminPush()
 
@@ -18,18 +35,18 @@ export function AdminPushToggle() {
     if (isSubscribed) {
       const result = await unsubscribe()
       if ('error' in result) {
-        toast.error(result.error)
+        toast.error(formatPushError(result.error))
       } else {
-        toast.success('Push alerts disabled on this device.')
+        toast.success('Bu cihazda anlık bildirimler kapatıldı.')
       }
       return
     }
 
     const result = await subscribe()
     if ('error' in result) {
-      toast.error(result.error)
+      toast.error(formatPushError(result.error))
     } else {
-      toast.success('Push alerts enabled on this device.')
+      toast.success('Bu cihazda anlık bildirimler açıldı.')
     }
   }
 
@@ -40,25 +57,25 @@ export function AdminPushToggle() {
       size="sm"
       disabled={isBusy}
       onClick={handleClick}
-      aria-label={isSubscribed ? 'Disable admin push alerts' : 'Enable admin push alerts'}
+      aria-label={isSubscribed ? 'Yönetici bildirimlerini kapat' : 'Yönetici bildirimlerini aç'}
       title={
         status === 'denied'
-          ? 'Notifications are blocked in your browser settings'
+          ? 'Tarayıcı ayarlarınızda bildirimler engellenmiş'
           : isSubscribed
-            ? 'Click to disable push alerts on this device'
-            : 'Click to enable push alerts on this device'
+            ? 'Bu cihazda anlık bildirimleri kapatmak için tıklayın'
+            : 'Bu cihazda anlık bildirimleri açmak için tıklayın'
       }
     >
       {isSubscribed ? (
         <>
           <BellRing className="size-3.5" />
           <span className="size-2 rounded-full bg-emerald-500" aria-hidden="true" />
-          <span>Alerts On</span>
+          <span>Bildirimler Açık</span>
         </>
       ) : (
         <>
           <BellOff className="size-3.5" />
-          <span>Enable Alerts</span>
+          <span>Bildirimleri Aç</span>
         </>
       )}
     </Button>

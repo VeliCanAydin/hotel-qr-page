@@ -36,13 +36,21 @@ type PendingAction = {
 } | null
 
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "pending", label: "Pending" },
-  { value: "confirmed", label: "Confirmed" },
-  { value: "on_the_way", label: "On the way" },
-  { value: "delivered", label: "Delivered" },
-  { value: "cancelled", label: "Cancelled" },
+  { value: "all", label: "Tümü" },
+  { value: "pending", label: "Beklemede" },
+  { value: "confirmed", label: "Onaylandı" },
+  { value: "on_the_way", label: "Yolda" },
+  { value: "delivered", label: "Teslim Edildi" },
+  { value: "cancelled", label: "İptal Edildi" },
 ]
+
+const STATUS_LABEL: Record<string, string> = {
+  pending: "Beklemede",
+  confirmed: "Onaylandı",
+  on_the_way: "Yolda",
+  delivered: "Teslim Edildi",
+  cancelled: "İptal Edildi",
+}
 
 const STATUS_STYLE: Record<string, string> = {
   pending:   "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
@@ -54,24 +62,24 @@ const STATUS_STYLE: Record<string, string> = {
 
 const DIALOG_COPY: Record<OrderStatus, { title: string; description: (room: string) => string; confirm: string }> = {
   confirmed: {
-    title: "Confirm Order",
-    description: (room) => `Confirm the order for Room ${room}? The guest will be notified that their order is being prepared.`,
-    confirm: "Yes, confirm",
+    title: "Siparişi Onayla",
+    description: (room) => `Oda ${room} siparişini onaylıyor musunuz? Misafire siparişinin hazırlanmakta olduğu bildirilecektir.`,
+    confirm: "Evet, onayla",
   },
   on_the_way: {
-    title: "Mark as On the Way",
-    description: (room) => `Mark the order for Room ${room} as on the way? The guest will be notified that their order has been prepared and is coming.`,
-    confirm: "Yes, on the way",
+    title: "Yolda Olarak İşaretle",
+    description: (room) => `Oda ${room} siparişini yolda olarak işaretliyor musunuz? Misafire siparişinin hazırlandığı ve yola çıktığı bildirilecektir.`,
+    confirm: "Evet, yolda",
   },
   delivered: {
-    title: "Mark as Delivered",
-    description: (room) => `Mark the order for Room ${room} as delivered?`,
-    confirm: "Yes, delivered",
+    title: "Teslim Edildi Olarak İşaretle",
+    description: (room) => `Oda ${room} siparişini teslim edildi olarak işaretliyor musunuz?`,
+    confirm: "Evet, teslim edildi",
   },
   cancelled: {
-    title: "Cancel Order",
-    description: (room) => `Cancel the order for Room ${room}? This action cannot be undone.`,
-    confirm: "Yes, cancel",
+    title: "Siparişi İptal Et",
+    description: (room) => `Oda ${room} siparişini iptal etmek istiyor musunuz? Bu işlem geri alınamaz.`,
+    confirm: "Evet, iptal et",
   },
 }
 
@@ -80,7 +88,7 @@ function parseItems(raw: string): OrderItem[] {
 }
 
 function formatDate(date: Date): string {
-  return new Date(date).toLocaleString("en-GB", {
+  return new Date(date).toLocaleString("tr-TR", {
     day: "2-digit", month: "2-digit", year: "numeric",
     hour: "2-digit", minute: "2-digit",
   })
@@ -116,11 +124,11 @@ export default function RoomServiceOrdersClient({
 
     const fresh = initialOrders.filter((o) => o.id > previousMax)
     if (fresh.length === 1) {
-      toast.info(`New order — Room ${fresh[0].roomNumber}`, {
+      toast.info(`Yeni sipariş — Oda ${fresh[0].roomNumber}`, {
         description: `${fresh[0].guestSurname} · $${fresh[0].totalAmount.toFixed(2)}`,
       })
     } else if (fresh.length > 1) {
-      toast.info(`${fresh.length} new orders received`)
+      toast.info(`${fresh.length} yeni sipariş alındı`)
     }
   }, [initialOrders])
 
@@ -199,9 +207,9 @@ export default function RoomServiceOrdersClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Room Service Orders</h1>
+        <h1 className="text-2xl font-semibold">Oda Servisi Siparişleri</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          View and manage guest room service orders
+          Misafir oda servisi siparişlerini görüntüleyin ve yönetin
         </p>
       </div>
 
@@ -226,7 +234,7 @@ export default function RoomServiceOrdersClient({
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search room, guest, reservation…"
+              placeholder="Oda, misafir, rezervasyon ara…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-8 w-64"
@@ -234,12 +242,12 @@ export default function RoomServiceOrdersClient({
           </div>
           <Select value={roomFilter} onValueChange={setRoomFilter}>
             <SelectTrigger className="w-36">
-              <SelectValue placeholder="All Rooms" />
+              <SelectValue placeholder="Tüm Odalar" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Rooms</SelectItem>
+              <SelectItem value="all">Tüm Odalar</SelectItem>
               {uniqueRooms.map((room) => (
-                <SelectItem key={room} value={room}>Room {room}</SelectItem>
+                <SelectItem key={room} value={room}>Oda {room}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -252,14 +260,14 @@ export default function RoomServiceOrdersClient({
           <TableHeader>
             <TableRow>
               <TableHead className="w-14">#</TableHead>
-              <TableHead className="hidden md:table-cell">Reservation</TableHead>
-              <TableHead>Room</TableHead>
-              <TableHead>Guest</TableHead>
-              <TableHead className="text-right">Total</TableHead>
-              <TableHead className="hidden md:table-cell">Date</TableHead>
-              <TableHead className="w-16 text-center">Details</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="w-20 text-right">Actions</TableHead>
+              <TableHead className="hidden md:table-cell">Rezervasyon</TableHead>
+              <TableHead>Oda</TableHead>
+              <TableHead>Misafir</TableHead>
+              <TableHead className="text-right">Toplam</TableHead>
+              <TableHead className="hidden md:table-cell">Tarih</TableHead>
+              <TableHead className="w-16 text-center">Detay</TableHead>
+              <TableHead>Durum</TableHead>
+              <TableHead className="w-20 text-right">İşlemler</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -285,14 +293,14 @@ export default function RoomServiceOrdersClient({
                     size="icon"
                     className="h-7 w-7"
                     onClick={() => setDetailOrder(order)}
-                    title="View details"
+                    title="Detayları görüntüle"
                   >
                     <FileText className="h-4 w-4" />
                   </Button>
                 </TableCell>
                 <TableCell>
-                  <Badge className={`text-xs font-medium border-0 capitalize ${STATUS_STYLE[order.status] ?? ""}`}>
-                    {order.status}
+                  <Badge className={`text-xs font-medium border-0 ${STATUS_STYLE[order.status] ?? ""}`}>
+                    {STATUS_LABEL[order.status] ?? order.status}
                   </Badge>
                 </TableCell>
                 <TableCell>
@@ -303,7 +311,7 @@ export default function RoomServiceOrdersClient({
                         className="h-7 w-7 text-blue-500 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950"
                         onClick={() => openActionDialog(order.id, "confirmed", order.roomNumber)}
                         disabled={isPending}
-                        title="Confirm order"
+                        title="Siparişi onayla"
                       >
                         <CheckCircle2 className="h-4 w-4" />
                       </Button>
@@ -314,7 +322,7 @@ export default function RoomServiceOrdersClient({
                         className="h-7 w-7 text-indigo-500 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950"
                         onClick={() => openActionDialog(order.id, "on_the_way", order.roomNumber)}
                         disabled={isPending}
-                        title="Mark as on the way"
+                        title="Yolda olarak işaretle"
                       >
                         <Truck className="h-4 w-4" />
                       </Button>
@@ -325,7 +333,7 @@ export default function RoomServiceOrdersClient({
                         className="h-7 w-7 text-green-500 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-950"
                         onClick={() => openActionDialog(order.id, "delivered", order.roomNumber)}
                         disabled={isPending}
-                        title="Mark as delivered"
+                        title="Teslim edildi olarak işaretle"
                       >
                         <PackageCheck className="h-4 w-4" />
                       </Button>
@@ -336,7 +344,7 @@ export default function RoomServiceOrdersClient({
                         className="h-7 w-7 text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
                         onClick={() => openActionDialog(order.id, "cancelled", order.roomNumber)}
                         disabled={isPending}
-                        title="Cancel order"
+                        title="Siparişi iptal et"
                       >
                         <XCircle className="h-4 w-4" />
                       </Button>
@@ -348,7 +356,7 @@ export default function RoomServiceOrdersClient({
             {filtered.length === 0 && (
               <TableRow>
                 <TableCell colSpan={9} className="text-center text-muted-foreground py-12">
-                  No orders found
+                  Sipariş bulunamadı
                 </TableCell>
               </TableRow>
             )}
@@ -359,10 +367,10 @@ export default function RoomServiceOrdersClient({
       {totalCount > initialOrders.length && (
         <div className="flex items-center justify-center gap-3">
           <span className="text-sm text-muted-foreground">
-            Showing the latest {initialOrders.length} of {totalCount} orders
+            Toplam {totalCount} siparişten en son {initialOrders.length} kayıt gösteriliyor
           </span>
           <Button variant="outline" size="sm" onClick={() => router.replace(`?limit=${limit + 100}`)}>
-            Load older
+            Daha eski kayıtları yükle
           </Button>
         </div>
       )}
@@ -375,7 +383,7 @@ export default function RoomServiceOrdersClient({
             return (
               <>
                 <DialogHeader>
-                  <DialogTitle>Order #{liveDetailOrder.id} — Room {liveDetailOrder.roomNumber}</DialogTitle>
+                  <DialogTitle>Sipariş #{liveDetailOrder.id} — Oda {liveDetailOrder.roomNumber}</DialogTitle>
                   <DialogDescription>
                     {liveDetailOrder.guestSurname} · {liveDetailOrder.reservationCode} · {formatDate(liveDetailOrder.createdAt)}
                   </DialogDescription>
@@ -384,7 +392,7 @@ export default function RoomServiceOrdersClient({
                 <div className="space-y-4">
                   {/* Items */}
                   <div className="space-y-2">
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Items</p>
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Ürünler</p>
                     <ul className="space-y-1.5">
                       {items.map((item) => (
                         <li key={item.id} className="flex items-center justify-between text-sm">
@@ -399,7 +407,7 @@ export default function RoomServiceOrdersClient({
                       ))}
                     </ul>
                     <div className="flex justify-between text-sm font-semibold border-t pt-2">
-                      <span>Total</span>
+                      <span>Toplam</span>
                       <span className="tabular-nums">${liveDetailOrder.totalAmount.toFixed(2)}</span>
                     </div>
                   </div>
@@ -409,7 +417,7 @@ export default function RoomServiceOrdersClient({
                     <>
                       <Separator />
                       <div className="space-y-1">
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Note</p>
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Not</p>
                         <p className="text-sm italic text-muted-foreground">&ldquo;{liveDetailOrder.note}&rdquo;</p>
                       </div>
                     </>
@@ -420,7 +428,7 @@ export default function RoomServiceOrdersClient({
                     <>
                       <Separator />
                       <div className="space-y-2">
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Cancellation</p>
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">İptal</p>
                         <div className="flex items-center gap-1.5 text-sm">
                           {liveDetailOrder.cancelledBy === "guest" ? (
                             <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
@@ -428,7 +436,7 @@ export default function RoomServiceOrdersClient({
                             <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                           )}
                           <span className="text-muted-foreground">
-                            {liveDetailOrder.cancelledBy === "guest" ? "Cancelled by guest" : "Cancelled by staff"}
+                            {liveDetailOrder.cancelledBy === "guest" ? "Misafir tarafından iptal edildi" : "Personel tarafından iptal edildi"}
                           </span>
                         </div>
                         {liveDetailOrder.cancellationReason && (
@@ -442,7 +450,7 @@ export default function RoomServiceOrdersClient({
                 </div>
 
                 <DialogFooter>
-                  <Button variant="outline" onClick={() => setDetailOrder(null)}>Close</Button>
+                  <Button variant="outline" onClick={() => setDetailOrder(null)}>Kapat</Button>
                 </DialogFooter>
               </>
             )
@@ -465,12 +473,12 @@ export default function RoomServiceOrdersClient({
               {pendingAction.action === "cancelled" && (
                 <div className="space-y-2">
                   <Label htmlFor="cancel-reason">
-                    Cancellation reason{" "}
-                    <span className="text-muted-foreground font-normal">(optional)</span>
+                    İptal nedeni{" "}
+                    <span className="text-muted-foreground font-normal">(isteğe bağlı)</span>
                   </Label>
                   <Textarea
                     id="cancel-reason"
-                    placeholder="e.g. Guest requested cancellation, item unavailable…"
+                    placeholder="Örn. Misafir iptal talep etti, ürün tükendi…"
                     value={cancelReason}
                     onChange={(e) => setCancelReason(e.target.value)}
                     rows={3}
@@ -481,7 +489,7 @@ export default function RoomServiceOrdersClient({
 
               <DialogFooter>
                 <Button variant="outline" onClick={closeActionDialog} disabled={isPending}>
-                  No, go back
+                  Hayır, vazgeç
                 </Button>
                 <Button
                   variant={pendingAction.action === "cancelled" ? "destructive" : "default"}

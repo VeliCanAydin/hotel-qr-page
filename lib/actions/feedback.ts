@@ -93,8 +93,8 @@ export async function createGuestFeedback(
     if (reservation && data.overallRating <= 3) {
       after(async () => {
         await sendPushToAdminRoles(['Super Admin', 'Guest Relations'], {
-          title: 'Service Recovery Alert',
-          body: `In-house Room ${reservation.roomNumber} rated ${data.overallRating}/5`,
+          title: 'Servis Kurtarma Uyarısı',
+          body: `Oda ${reservation.roomNumber} · ${data.overallRating}/5 puan verdi`,
           url: '/dashboard/insights?tab=radar',
         })
       })
@@ -119,7 +119,7 @@ export async function updateGuestFeedbackFollowUp(
 ): Promise<GuestFeedback | null> {
   const session = await requireAdmin('/dashboard/guests/feedback')
   if (!Number.isInteger(feedbackId) || feedbackId <= 0) {
-    throw new Error('Invalid feedback id')
+    throw new Error('Geçersiz geri bildirim kimliği')
   }
   const parsed = feedbackFollowUpSchema.parse(input)
 

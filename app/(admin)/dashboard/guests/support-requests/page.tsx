@@ -26,7 +26,7 @@ export default async function Page({
   // avoid hydration mismatches caused by different locale formatting on server vs client.
   const enriched = requests.map((r) => ({
     ...r,
-    createdAtFormatted: new Date(r.createdAt).toLocaleString('en-GB'),
+    createdAtFormatted: new Date(r.createdAt).toLocaleString('tr-TR'),
   }))
 
   return <SupportRequestsClient initialRequests={enriched} totalCount={totalCount} limit={limit} />

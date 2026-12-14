@@ -7,60 +7,60 @@ import { Badge } from "@/components/ui/badge"
 
 const contentSections = [
   {
-    title: "Hotel Info",
-    description: "Contact details, Wi-Fi, check-in, and policy content.",
+    title: "Otel Bilgileri",
+    description: "İletişim bilgileri, Wi-Fi, giriş-çıkış saatleri ve otel politikaları.",
     href: "/dashboard/content/hotel-info",
     icon: Hotel,
     accent: "text-blue-500",
-    status: "Live",
+    status: "Yayında",
   },
   {
-    title: "Kids Care",
-    description: "Kids club services, benefits, and weekly schedules.",
+    title: "Çocuk Kulübü",
+    description: "Çocuk kulübü hizmetleri, detayları ve haftalık aktivite programları.",
     href: "/dashboard/content/kids-care",
     icon: Baby,
     accent: "text-amber-500",
-    status: "Live",
+    status: "Yayında",
   },
   {
-    title: "Beach & Pools",
-    description: "Beach access, pool notes, and guest-facing info.",
+    title: "Plaj ve Havuzlar",
+    description: "Özel plaj, havuz çalışma saatleri ve misafir bilgilendirme notları.",
     href: "/dashboard/content/beach-pools",
     icon: TreePalm,
     accent: "text-cyan-500",
-    status: "Live",
+    status: "Yayında",
   },
   {
-    title: "Spa",
-    description: "Spa services, treatments, and reservation rules.",
+    title: "Spa Hizmetleri",
+    description: "Spa hizmetleri, bakımlar ve rezervasyon kuralları.",
     href: "/dashboard/content/spa",
     icon: Flower,
     accent: "text-violet-500",
-    status: "Live",
+    status: "Yayında",
   },
   {
-    title: "Wellness",
-    description: "Fitness, movement, and activity content.",
+    title: "Wellness Hizmetleri",
+    description: "Fitness, hareket ve günlük wellness aktiviteleri.",
     href: "/dashboard/content/wellness",
     icon: Sparkles,
     accent: "text-emerald-500",
-    status: "Live",
+    status: "Yayında",
   },
   {
-    title: "Nearby Guide",
-    description: "Nearby essentials and tourist attraction listings.",
+    title: "Yakın Çevre Rehberi",
+    description: "Yakındaki temel ihtiyaç noktaları ve turistik yerler.",
     href: "/dashboard/content/nearby-guide",
     icon: MapPinned,
     accent: "text-rose-500",
-    status: "New",
+    status: "Yeni",
   },
   {
-    title: "Translations",
-    description: "Guest-facing content translations for TR, DE and RU.",
+    title: "Çeviriler",
+    description: "Misafir arayüzü için Türkçe, Almanca ve Rusça içerik çevirileri.",
     href: "/dashboard/content/translations",
     icon: Languages,
     accent: "text-indigo-500",
-    status: "New",
+    status: "Yeni",
   },
 ]
 
@@ -69,13 +69,13 @@ export default function ContentManagementOverviewPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Content Management</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">İçerik Yönetimi</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Manage guest-facing content from a single place.
+            Misafirlere sunulan tüm içerikleri tek bir yerden yönetin.
           </p>
         </div>
         <Badge variant="outline" className="w-fit rounded-full px-3 py-1">
-          7 sections
+          7 bölüm
         </Badge>
       </div>
 
@@ -96,7 +96,7 @@ export default function ContentManagementOverviewPage() {
                       <CardDescription className="mt-0.5 text-xs">{section.description}</CardDescription>
                     </div>
                   </div>
-                  <Badge variant={section.status === "New" ? "default" : "secondary"} className="rounded-full">
+                  <Badge variant={section.status === "Yeni" ? "default" : "secondary"} className="rounded-full">
                     {section.status}
                   </Badge>
                 </div>
@@ -104,7 +104,7 @@ export default function ContentManagementOverviewPage() {
               <CardContent>
                 <Button asChild variant="outline" size="sm" className="w-full rounded-full">
                   <Link href={section.href}>
-                    Manage
+                    Yönet
                     <ArrowRight className="ml-2 h-3.5 w-3.5" />
                   </Link>
                 </Button>

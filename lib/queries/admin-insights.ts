@@ -309,7 +309,7 @@ export async function getInsightsData(
       return {
         id: req.id,
         reservationCode: req.reservationCode,
-        guestName: req.guestName || 'Guest',
+        guestName: req.guestName || 'Misafir',
         roomNumber: req.roomNumber,
         issueCategory: req.issueCategory,
         subject: req.subject,
@@ -336,7 +336,7 @@ export async function getInsightsData(
           kind: 'order',
           id: order.id,
           roomNumber: order.roomNumber,
-          label: `Order #${order.id} ($${order.totalAmount.toFixed(2)})`,
+          label: `Sipariş #${order.id} ($${order.totalAmount.toFixed(2)})`,
           elapsedMinutes,
           href: '/dashboard/orders/room-service-orders',
         })
@@ -439,11 +439,11 @@ export async function getInsightsData(
     const { avg: prevAvgRating } = avgOrNull(prevFb.map((f) => f.overallRating))
 
     const categoryAverages = [
-      { key: 'cleanliness', label: 'Cleanliness', ...avgOrNull(currentFb.map((f) => f.cleanlinessRating)) },
-      { key: 'staff', label: 'Staff', ...avgOrNull(currentFb.map((f) => f.staffRating)) },
-      { key: 'comfort', label: 'Comfort', ...avgOrNull(currentFb.map((f) => f.comfortRating)) },
-      { key: 'value', label: 'Value', ...avgOrNull(currentFb.map((f) => f.valueRating)) },
-      { key: 'food', label: 'Food & Dining', ...avgOrNull(currentFb.map((f) => f.foodRating)) },
+      { key: 'cleanliness', label: 'Temizlik', ...avgOrNull(currentFb.map((f) => f.cleanlinessRating)) },
+      { key: 'staff', label: 'Personel', ...avgOrNull(currentFb.map((f) => f.staffRating)) },
+      { key: 'comfort', label: 'Konfor', ...avgOrNull(currentFb.map((f) => f.comfortRating)) },
+      { key: 'value', label: 'Fiyat / Performans', ...avgOrNull(currentFb.map((f) => f.valueRating)) },
+      { key: 'food', label: 'Yemek ve İçecek', ...avgOrNull(currentFb.map((f) => f.foodRating)) },
     ]
 
     const byTrip = new Map<string, { sum: number; count: number }>()
@@ -535,22 +535,22 @@ export async function getInsightsData(
       }))
       .sort((a, b) => b.count - a.count),
     roomServiceFunnel: buildFunnelSteps([
-      { key: 'rs_menu_view', label: 'Opened Room Service', count: funnelMap.get('rs_menu_view') ?? 0 },
-      { key: 'rs_cart_add', label: 'Added to Cart', count: funnelMap.get('rs_cart_add') ?? 0 },
-      { key: 'rs_checkout_click', label: 'Tapped Place Order', count: funnelMap.get('rs_checkout_click') ?? 0 },
-      { key: 'rs_order_db', label: 'Orders Placed (DB)', count: currentOrderNonCancelledCount },
+      { key: 'rs_menu_view', label: 'Oda Servisini Açtı', count: funnelMap.get('rs_menu_view') ?? 0 },
+      { key: 'rs_cart_add', label: 'Sepete Ekledi', count: funnelMap.get('rs_cart_add') ?? 0 },
+      { key: 'rs_checkout_click', label: "Sipariş Ver'e Bastı", count: funnelMap.get('rs_checkout_click') ?? 0 },
+      { key: 'rs_order_db', label: 'Tamamlanan Sipariş (DB)', count: currentOrderNonCancelledCount },
     ]),
     spaFunnel: buildFunnelSteps([
-      { key: 'spa_view', label: 'Viewed Spa Page', count: funnelMap.get('spa_view') ?? 0 },
-      { key: 'spa_detail', label: 'Opened Treatment Details', count: funnelMap.get('spa_detail') ?? 0 },
-      { key: 'spa_reserve_open', label: 'Opened Reservation Drawer', count: funnelMap.get('spa_reserve_open') ?? 0 },
-      { key: 'spa_contact_click', label: 'Tapped Phone / WhatsApp', count: funnelMap.get('spa_contact_click') ?? 0 },
+      { key: 'spa_view', label: 'Spa Sayfasını Görüntüledi', count: funnelMap.get('spa_view') ?? 0 },
+      { key: 'spa_detail', label: 'Hizmet Detayını Açtı', count: funnelMap.get('spa_detail') ?? 0 },
+      { key: 'spa_reserve_open', label: 'Rezervasyon Çekmecesini Açtı', count: funnelMap.get('spa_reserve_open') ?? 0 },
+      { key: 'spa_contact_click', label: "Telefon / WhatsApp'a Tıkladı", count: funnelMap.get('spa_contact_click') ?? 0 },
     ]),
     restaurantFunnel: buildFunnelSteps([
-      { key: 'restaurant_view', label: 'Viewed Restaurants', count: funnelMap.get('restaurant_view') ?? 0 },
-      { key: 'restaurant_detail', label: 'Opened Restaurant Details', count: funnelMap.get('restaurant_detail') ?? 0 },
-      { key: 'restaurant_reserve_open', label: 'Opened Reservation Drawer', count: funnelMap.get('restaurant_reserve_open') ?? 0 },
-      { key: 'restaurant_contact_click', label: 'Tapped Phone / WhatsApp', count: funnelMap.get('restaurant_contact_click') ?? 0 },
+      { key: 'restaurant_view', label: 'Restoranları Görüntüledi', count: funnelMap.get('restaurant_view') ?? 0 },
+      { key: 'restaurant_detail', label: 'Restoran Detayını Açtı', count: funnelMap.get('restaurant_detail') ?? 0 },
+      { key: 'restaurant_reserve_open', label: 'Rezervasyon Çekmecesini Açtı', count: funnelMap.get('restaurant_reserve_open') ?? 0 },
+      { key: 'restaurant_contact_click', label: "Telefon / WhatsApp'a Tıkladı", count: funnelMap.get('restaurant_contact_click') ?? 0 },
     ]),
     aiTopics: Array.from(aiTopicMap.entries())
       .map(([topic, count]) => ({

@@ -68,8 +68,8 @@ export async function createGuestSupportRequest(
       const room = reservation ? reservation.roomNumber : data.roomNumber.trim()
       after(async () => {
         await sendPushToAdminRoles(['Super Admin', 'Guest Relations'], {
-          title: 'New Guest Complaint',
-          body: `${room ? `Room ${room} · ` : ''}${data.subject}`,
+          title: 'Yeni Misafir Şikayeti',
+          body: `${room ? `Oda ${room} · ` : ''}${data.subject}`,
           url: '/dashboard/guests/support-requests',
         })
       })
@@ -185,7 +185,7 @@ export async function updateGuestSupportRequest(
 ): Promise<GuestSupportRequest | null> {
   const session = await requireAdmin('/dashboard/guests/support-requests')
   if (!Number.isInteger(requestId) || requestId <= 0) {
-    throw new Error('Invalid request id')
+    throw new Error('Geçersiz talep kimliği')
   }
   const parsed = supportUpdateSchema.parse(input)
 

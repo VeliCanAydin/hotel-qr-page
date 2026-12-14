@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useAutoRefresh } from "@/hooks/use-auto-refresh"
 import { format, isToday, parseISO, isValid } from "date-fns"
+import { tr } from "date-fns/locale"
 import { CalendarDays, ChevronDown, Clock3, MessageSquareText, Search, UsersRound } from "lucide-react"
 import { toast } from "sonner"
 
@@ -28,22 +29,22 @@ type ServerRequest = GuestSupportRequest & { createdAtFormatted?: string }
 type Props = { initialRequests: ServerRequest[]; totalCount: number; limit: number }
 
 const TYPE_LABELS: Record<string, string> = {
-  support: 'Support',
-  complaint: 'Complaint',
+  support: 'Destek',
+  complaint: 'Şikayet',
 }
 
 const STATUS_LABELS: Record<string, string> = {
-  open: 'Open',
-  'in-progress': 'In Progress',
-  resolved: 'Resolved',
+  open: 'Açık',
+  'in-progress': 'İşlemde',
+  resolved: 'Çözüldü',
 }
 
 function formatDateLabel(date: Date) {
-  return isToday(date) ? 'Today' : format(date, 'EEEE, d MMMM yyyy')
+  return isToday(date) ? 'Bugün' : format(date, 'd MMMM yyyy, EEEE', { locale: tr })
 }
 
 function formatDateTime(date: Date) {
-  return `${format(date, 'dd/MM/yyyy')} · ${format(date, 'HH:mm')}`
+  return `${format(date, 'dd.MM.yyyy', { locale: tr })} · ${format(date, 'HH:mm', { locale: tr })}`
 }
 
 function formatCreatedAt(value: string) {
@@ -78,10 +79,10 @@ function SupportRequestCard({
   onOpen: (request: ServerRequest) => void
   onPreviewAttachment: (imageUrl: string) => void
 }) {
-  const guestLabel = request.guestName || 'Anonymous guest'
+  const guestLabel = request.guestName || 'İsimsiz misafir'
   const createdLabel = request.createdAtFormatted ?? formatCreatedAt(String(request.createdAt))
-  const subjectPreview = truncateText(request.subject, 90) || 'No subject provided.'
-  const messagePreview = truncateText(request.message, 120) || 'No message provided.'
+  const subjectPreview = truncateText(request.subject, 90) || 'Konu belirtilmedi.'
+  const messagePreview = truncateText(request.message, 120) || 'Mesaj belirtilmedi.'
   const hasAttachment = Boolean(request.imageUrl)
 
   return (
@@ -91,18 +92,18 @@ function SupportRequestCard({
           <div className="min-w-0 flex-1 space-y-3">
             <div className="flex items-start gap-3">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-                {guestLabel.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('') || 'G'}
+                {guestLabel.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('') || 'M'}
               </div>
 
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="text-base font-semibold leading-none">{guestLabel}</div>
-                  {request.roomNumber ? <Badge variant="outline">Room {request.roomNumber}</Badge> : null}
+                  {request.roomNumber ? <Badge variant="outline">Oda {request.roomNumber}</Badge> : null}
                   <Badge variant="secondary" className="gap-1.5">
                     <CalendarDays className="size-3.5" />
                     {TYPE_LABELS[request.requestType] ?? request.requestType}
                   </Badge>
-                  <Badge variant="outline" className="gap-1.5 capitalize">
+                  <Badge variant="outline" className="gap-1.5">
                     <UsersRound className="size-3.5" />
                     {STATUS_LABELS[request.status] ?? request.status}
                   </Badge>
@@ -116,11 +117,11 @@ function SupportRequestCard({
 
                 <div className="grid gap-2 md:grid-cols-2">
                   <div className="rounded-lg border border-emerald-500/15 bg-emerald-500/5 px-3 py-2">
-                    <div className="text-[11px] font-medium uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Subject</div>
+                    <div className="text-[11px] font-medium uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Konu</div>
                     <p className="mt-1 truncate text-sm text-foreground/90" title={request.subject}>{subjectPreview}</p>
                   </div>
                   <div className="rounded-lg border border-destructive/15 bg-destructive/5 px-3 py-2">
-                    <div className="text-[11px] font-medium uppercase tracking-wide text-destructive">Message</div>
+                    <div className="text-[11px] font-medium uppercase tracking-wide text-destructive">Mesaj</div>
                     <p className="mt-1 truncate text-sm text-foreground/90" title={request.message}>{messagePreview}</p>
                   </div>
                 </div>
@@ -145,15 +146,15 @@ function SupportRequestCard({
       <div className="border-t px-4 pb-4 pt-0 sm:px-5">
         <div className="space-y-4 pt-4">
           <div>
-            <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Request Details</p>
+            <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Talep Detayları</p>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
-              <dt className="text-muted-foreground">Type</dt>
+              <dt className="text-muted-foreground">Tür</dt>
               <dd>{TYPE_LABELS[request.requestType] ?? request.requestType}</dd>
-              <dt className="text-muted-foreground">Status</dt>
+              <dt className="text-muted-foreground">Durum</dt>
               <dd>{STATUS_LABELS[request.status] ?? request.status}</dd>
-              <dt className="text-muted-foreground">Category</dt>
+              <dt className="text-muted-foreground">Kategori</dt>
               <dd className="capitalize">{request.issueCategory.replace(/-/g, ' ')}</dd>
-              <dt className="text-muted-foreground">Room</dt>
+              <dt className="text-muted-foreground">Oda</dt>
               <dd>{request.roomNumber || '—'}</dd>
             </dl>
           </div>
@@ -162,20 +163,20 @@ function SupportRequestCard({
 
           <div className="grid gap-3 md:grid-cols-2">
             <div className="rounded-lg border bg-muted/20 p-3">
-              <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Full subject</div>
-              <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-foreground/90">{request.subject || 'No subject provided.'}</p>
+              <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Konunun Tamamı</div>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-foreground/90">{request.subject || 'Konu belirtilmedi.'}</p>
             </div>
             <div className="rounded-lg border bg-muted/20 p-3">
-              <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Full message</div>
-              <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-foreground/90">{request.message || 'No message provided.'}</p>
+              <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Mesajın Tamamı</div>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-foreground/90">{request.message || 'Mesaj belirtilmedi.'}</p>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => onOpen(request)}>Open Request</Button>
+            <Button variant="outline" size="sm" onClick={() => onOpen(request)}>Talebi Aç</Button>
             {hasAttachment ? (
               <Button variant="outline" size="sm" onClick={() => onPreviewAttachment(request.imageUrl)}>
-                View Attachment
+                Eki Görüntüle
               </Button>
             ) : null}
           </div>
@@ -207,11 +208,11 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
 
     const fresh = initialRequests.filter((r) => r.id > previousMax)
     if (fresh.length === 1) {
-      toast.info(`New ${TYPE_LABELS[fresh[0].requestType]?.toLowerCase() ?? 'request'} — Room ${fresh[0].roomNumber || '?'}`, {
+      toast.info(`Yeni ${TYPE_LABELS[fresh[0].requestType]?.toLocaleLowerCase('tr-TR') ?? 'talep'} — Oda ${fresh[0].roomNumber || '?'}`, {
         description: fresh[0].subject,
       })
     } else if (fresh.length > 1) {
-      toast.info(`${fresh.length} new support requests received`)
+      toast.info(`${fresh.length} yeni destek talebi geldi`)
     }
   }, [initialRequests])
   const [saving, setSaving] = useState(false)
@@ -250,10 +251,10 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
     setSaving(true)
     try {
       const updated = await updateGuestSupportRequest(id, { staffResponse, status })
-      if (!updated) throw new Error('Support request not found')
+      if (!updated) throw new Error('Destek talebi bulunamadı')
       const normalized: ServerRequest = {
         ...updated,
-        createdAtFormatted: new Date(updated.createdAt).toLocaleString('en-GB'),
+        createdAtFormatted: new Date(updated.createdAt).toLocaleString('tr-TR'),
       }
       setRequests((prev) => prev.map((item) => (item.id === normalized.id ? normalized : item)))
       setDetail(normalized)
@@ -262,7 +263,7 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
       return normalized
     } catch (error) {
       console.error(error)
-      toast.error('Failed to save response')
+      toast.error('Yanıt kaydedilemedi')
       return null
     } finally {
       setSaving(false)
@@ -273,8 +274,8 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
     <div className="space-y-6 p-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold">Support & Complaints</h1>
-          <p className="text-sm text-muted-foreground">Guest support requests and complaints from the QR support form.</p>
+          <h1 className="text-2xl font-semibold">Destek Talepleri</h1>
+          <p className="text-sm text-muted-foreground">QR destek formundan gelen misafir destek talepleri ve şikayetler.</p>
         </div>
 
         <div className="flex w-full max-w-md items-center gap-2">
@@ -283,7 +284,7 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
             <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search guest, room, subject or message..."
+              placeholder="Misafir, oda, konu veya mesaj ara..."
               className="pl-9"
             />
           </div>
@@ -292,23 +293,23 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
             onClick={async () => {
               try {
                 const res = await fetch('/api/admin/support-requests/export')
-                if (!res.ok) throw new Error('Could not generate report')
+                if (!res.ok) throw new Error('Rapor oluşturulamadı')
                 const blob = await res.blob()
                 const url = URL.createObjectURL(blob)
                 const a = document.createElement('a')
                 a.href = url
-                a.download = 'support-requests.xlsx'
+                a.download = 'destek-talepleri.xlsx'
                 document.body.appendChild(a)
                 a.click()
                 a.remove()
                 URL.revokeObjectURL(url)
-                toast.success('Excel report downloaded')
+                toast.success('Excel raporu indirildi')
               } catch (error) {
-                toast.error((error as Error).message || 'Report generation failed')
+                toast.error((error as Error).message || 'Rapor oluşturulamadı')
               }
             }}
           >
-            Export Excel
+            Excel İndir
           </Button>
         </div>
       </div>
@@ -317,31 +318,31 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
         <div className="flex flex-wrap gap-2">
           <Select onValueChange={(value) => setTypeFilter(value as any)}>
             <SelectTrigger className="w-40 h-8">
-              <SelectValue placeholder="Type: All" />
+              <SelectValue placeholder="Tür: Tümü" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All</SelectItem>
-              <SelectItem value="support">Support</SelectItem>
-              <SelectItem value="complaint">Complaint</SelectItem>
+              <SelectItem value="all">Tümü</SelectItem>
+              <SelectItem value="support">Destek</SelectItem>
+              <SelectItem value="complaint">Şikayet</SelectItem>
             </SelectContent>
           </Select>
 
           <Select onValueChange={(value) => setStatusFilter(value as any)}>
             <SelectTrigger className="w-44 h-8">
-              <SelectValue placeholder="Status: All" />
+              <SelectValue placeholder="Durum: Tümü" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All</SelectItem>
-              <SelectItem value="open">Open</SelectItem>
-              <SelectItem value="in-progress">In Progress</SelectItem>
-              <SelectItem value="resolved">Resolved</SelectItem>
+              <SelectItem value="all">Tümü</SelectItem>
+              <SelectItem value="open">Açık</SelectItem>
+              <SelectItem value="in-progress">İşlemde</SelectItem>
+              <SelectItem value="resolved">Çözüldü</SelectItem>
             </SelectContent>
           </Select>
         </div>
 
         <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
-          <Badge variant="outline">Total {requests.length}</Badge>
-          <Badge variant="outline">Filtered {filtered.length}</Badge>
+          <Badge variant="outline">Toplam {requests.length}</Badge>
+          <Badge variant="outline">Filtrelenen {filtered.length}</Badge>
         </div>
       </div>
 
@@ -353,14 +354,14 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1">
                   <h2 className="text-base font-semibold sm:text-lg">{dateKey}</h2>
-                  <p className="text-xs text-muted-foreground sm:text-sm">{entries.length} submission{entries.length > 1 ? 's' : ''} · Latest {formatCreatedAt(groupDate)}</p>
+                  <p className="text-xs text-muted-foreground sm:text-sm">{entries.length} kayıt · Son {formatCreatedAt(groupDate)}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline" className="gap-1.5">
                     <Clock3 className="size-3.5" />
                     {dateKey}
                   </Badge>
-                  <Badge variant="secondary">{entries.length} items</Badge>
+                  <Badge variant="secondary">{entries.length} kayıt</Badge>
                 </div>
               </div>
 
@@ -383,7 +384,7 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
         }) : (
           <div className="rounded-2xl border border-dashed bg-card/60 p-10 text-center text-sm text-muted-foreground">
             <MessageSquareText className="mx-auto mb-2 size-5" />
-            <p>No support requests matched your search.</p>
+            <p>Aramanızla eşleşen destek talebi bulunamadı.</p>
           </div>
         )}
       </div>
@@ -391,10 +392,10 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
       {totalCount > initialRequests.length && (
         <div className="flex items-center justify-center gap-3">
           <span className="text-sm text-muted-foreground">
-            Showing the latest {initialRequests.length} of {totalCount} requests
+            Toplam {totalCount} talebin son {initialRequests.length} kaydı gösteriliyor
           </span>
           <Button variant="outline" size="sm" onClick={() => router.replace(`?limit=${limit + 100}`)}>
-            Load older
+            Daha eskileri yükle
           </Button>
         </div>
       )}
@@ -405,22 +406,22 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
             <DialogHeader>
               <DialogTitle>{detail.subject}</DialogTitle>
               <DialogDescription>
-                {TYPE_LABELS[detail.requestType] ?? detail.requestType} · {detail.issueCategory} · Room {detail.roomNumber || '—'}
+                {TYPE_LABELS[detail.requestType] ?? detail.requestType} · {detail.issueCategory} · Oda {detail.roomNumber || '—'}
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4">
               <div>
-                <p className="text-sm text-muted-foreground">Message</p>
+                <p className="text-sm text-muted-foreground">Mesaj</p>
                 <p className="text-sm">{detail.message}</p>
               </div>
 
               {detail.imageUrl && (
                 <div>
-                  <p className="text-sm text-muted-foreground">Attachment</p>
+                  <p className="text-sm text-muted-foreground">Ek</p>
                   <img
                     src={detail.imageUrl}
-                    alt="attachment"
+                    alt="ek görsel"
                     className="max-h-48 rounded-md cursor-pointer"
                     onClick={() => setImagePreview(detail.imageUrl)}
                   />
@@ -430,15 +431,15 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
               <Separator />
 
               <div>
-                <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Request Info</p>
+                <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Talep Bilgileri</p>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
-                  <dt className="text-muted-foreground">Type</dt>
+                  <dt className="text-muted-foreground">Tür</dt>
                   <dd>{TYPE_LABELS[detail.requestType] ?? detail.requestType}</dd>
-                  <dt className="text-muted-foreground">Status</dt>
+                  <dt className="text-muted-foreground">Durum</dt>
                   <dd>{STATUS_LABELS[detail.status] ?? detail.status}</dd>
-                  <dt className="text-muted-foreground">Created</dt>
+                  <dt className="text-muted-foreground">Oluşturulma</dt>
                   <dd>{detail.createdAtFormatted ?? formatCreatedAt(String(detail.createdAt))}</dd>
-                  <dt className="text-muted-foreground">Room</dt>
+                  <dt className="text-muted-foreground">Oda</dt>
                   <dd>{detail.roomNumber || '—'}</dd>
                 </dl>
               </div>
@@ -446,17 +447,17 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
               <Separator />
 
               <div>
-                <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Staff Response</p>
+                <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Personel Yanıtı</p>
                 <Textarea value={staffResponseText} onChange={(event) => setStaffResponseText(event.target.value)} id="staffResponse" />
                 <div className="mt-2 flex items-center gap-2">
                   <Select value={selectedStatus} onValueChange={(value) => setSelectedStatus(value as any)}>
                     <SelectTrigger className="w-44 h-8">
-                      <SelectValue placeholder={selectedStatus} />
+                      <SelectValue placeholder={STATUS_LABELS[selectedStatus] ?? selectedStatus} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="open">Open</SelectItem>
-                      <SelectItem value="in-progress">In Progress</SelectItem>
-                      <SelectItem value="resolved">Resolved</SelectItem>
+                      <SelectItem value="open">Açık</SelectItem>
+                      <SelectItem value="in-progress">İşlemde</SelectItem>
+                      <SelectItem value="resolved">Çözüldü</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -464,7 +465,7 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
             </div>
 
             <DialogFooter>
-              <Button variant="outline" onClick={() => setDetail(null)}>Close</Button>
+              <Button variant="outline" onClick={() => setDetail(null)}>Kapat</Button>
               <Button
                 onClick={async () => {
                   const updated = await saveResponse(detail.id, staffResponseText, selectedStatus)
@@ -472,7 +473,7 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
                 }}
                 disabled={saving}
               >
-                {saving ? 'Saving…' : 'Save Response'}
+                {saving ? 'Kaydediliyor…' : 'Yanıtı Kaydet'}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -483,12 +484,12 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
         {imagePreview && (
           <DialogContent className="sm:max-w-4xl">
             <DialogHeader>
-              <DialogTitle>Attachment Preview</DialogTitle>
+              <DialogTitle>Ek Önizleme</DialogTitle>
               <DialogDescription>
-                Click outside or press Escape to close the preview.
+                Önizlemeyi kapatmak için dışarıya tıklayın veya Escape tuşuna basın.
               </DialogDescription>
             </DialogHeader>
-            <img src={imagePreview} alt="preview" className="mx-auto max-h-[80vh] w-auto" />
+            <img src={imagePreview} alt="önizleme" className="mx-auto max-h-[80vh] w-auto" />
           </DialogContent>
         )}
       </Dialog>

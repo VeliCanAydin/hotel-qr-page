@@ -78,7 +78,7 @@ export function NavUser({
               <form action={logout}>
                 <button type="submit" className="flex w-full items-center gap-2 px-2 py-1.5">
                   <LogOut className="size-4" />
-                  Log out
+                  Çıkış Yap
                 </button>
               </form>
             </DropdownMenuItem>

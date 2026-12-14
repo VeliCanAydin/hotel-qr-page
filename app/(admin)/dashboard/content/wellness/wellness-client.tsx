@@ -69,17 +69,17 @@ export default function WellnessClient({ initialServices }: { initialServices: W
       setServices((prev) => prev.map((s) => (s.id === id ? form : s)))
       setDialogOpen(false)
       toast.promise(updateWellnessService(id, data), {
-        loading: 'Saving...',
-        success: `${form.name} updated`,
-        error: 'Failed to save',
+        loading: 'Kaydediliyor...',
+        success: `${form.name} güncellendi`,
+        error: 'Kaydetme başarısız oldu',
       })
     } else {
       setServices((prev) => [...prev, form])
       setDialogOpen(false)
       toast.promise(createWellnessService(form), {
-        loading: 'Creating...',
-        success: `${form.name} created`,
-        error: 'Failed to create',
+        loading: 'Oluşturuluyor...',
+        success: `${form.name} oluşturuldu`,
+        error: 'Oluşturma başarısız oldu',
       })
     }
   }
@@ -87,9 +87,9 @@ export default function WellnessClient({ initialServices }: { initialServices: W
   function handleDelete(service: WellnessService) {
     setServices((prev) => prev.filter((s) => s.id !== service.id))
     toast.promise(deleteWellnessService(service.id), {
-      loading: 'Deleting...',
-      success: `${service.name} deleted`,
-      error: 'Failed to delete',
+      loading: 'Siliniyor...',
+      success: `${service.name} silindi`,
+      error: 'Silme başarısız oldu',
     })
   }
 
@@ -97,14 +97,14 @@ export default function WellnessClient({ initialServices }: { initialServices: W
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Wellness</h1>
+          <h1 className="text-2xl font-semibold">Wellness Hizmetleri</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Manage wellness activities and schedules
+            Wellness aktivitelerini ve çalışma saatlerini yönetin
           </p>
         </div>
         <Button onClick={openCreate} size="sm">
           <Plus className="h-4 w-4 mr-1" />
-          Add Activity
+          Aktivite Ekle
         </Button>
       </div>
 
@@ -143,12 +143,12 @@ export default function WellnessClient({ initialServices }: { initialServices: W
               </div>
               <div className="flex items-center gap-1.5">
                 <DollarSign className="h-3.5 w-3.5" />
-                {service.isPaid ? 'Paid' : 'Complimentary'}
+                {service.isPaid ? 'Ücretli' : 'Ücretsiz'}
               </div>
               {service.requiresReservation && (
                 <div className="flex items-center gap-1.5">
                   <CalendarCheck className="h-3.5 w-3.5" />
-                  Reservation required
+                  Rezervasyon gerekli
                 </div>
               )}
             </CardContent>
@@ -159,15 +159,15 @@ export default function WellnessClient({ initialServices }: { initialServices: W
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editingId ? 'Edit Activity' : 'Add Activity'}</DialogTitle>
+            <DialogTitle>{editingId ? 'Aktiviteyi Düzenle' : 'Aktivite Ekle'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label>Name</Label>
+              <Label>Aktivite Adı</Label>
               <Input value={form.name} onChange={(e) => setField('name', e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label>Description</Label>
+              <Label>Açıklama</Label>
               <Textarea
                 value={form.description}
                 onChange={(e) => setField('description', e.target.value)}
@@ -176,7 +176,7 @@ export default function WellnessClient({ initialServices }: { initialServices: W
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Image Path</Label>
+                <Label>Görsel Yolu</Label>
                 <Input
                   value={form.image}
                   onChange={(e) => setField('image', e.target.value)}
@@ -184,7 +184,7 @@ export default function WellnessClient({ initialServices }: { initialServices: W
                 />
               </div>
               <div className="space-y-2">
-                <Label>Image Alt</Label>
+                <Label>Görsel Alt Metni</Label>
                 <Input
                   value={form.imageAlt}
                   onChange={(e) => setField('imageAlt', e.target.value)}
@@ -192,7 +192,7 @@ export default function WellnessClient({ initialServices }: { initialServices: W
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Opening Hours</Label>
+              <Label>Çalışma Saatleri</Label>
               <div className="flex items-center gap-2">
                 <input
                   type="time"
@@ -217,7 +217,7 @@ export default function WellnessClient({ initialServices }: { initialServices: W
                   onChange={(e) => setField('isPaid', e.target.checked)}
                   className="h-4 w-4 rounded border"
                 />
-                <span className="text-sm">Paid Activity</span>
+                <span className="text-sm">Ücretli Aktivite</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -226,16 +226,16 @@ export default function WellnessClient({ initialServices }: { initialServices: W
                   onChange={(e) => setField('requiresReservation', e.target.checked)}
                   className="h-4 w-4 rounded border"
                 />
-                <span className="text-sm">Reservation Required</span>
+                <span className="text-sm">Rezervasyon Gerekli</span>
               </label>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
-              Cancel
+              İptal
             </Button>
             <Button onClick={handleSave} disabled={!form.name.trim()}>
-              {editingId ? 'Save Changes' : 'Create'}
+              {editingId ? 'Değişiklikleri Kaydet' : 'Ekle'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -63,7 +63,7 @@ export function NavMain({
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Platform</SidebarGroupLabel>
+      <SidebarGroupLabel>Yönetim</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {
           // Entries without sub-items render as a plain link (e.g. Dashboard).

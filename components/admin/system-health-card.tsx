@@ -26,7 +26,7 @@ type SystemHealthCardProps = {
   snapshot: SystemHealthSnapshot
 }
 
-const hotelTimestampFormatter = new Intl.DateTimeFormat('en-GB', {
+const hotelTimestampFormatter = new Intl.DateTimeFormat('tr-TR', {
   timeZone: 'Europe/Istanbul',
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -36,17 +36,17 @@ const hotelTimestampFormatter = new Intl.DateTimeFormat('en-GB', {
 function formatTimestamp(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
-  return `${hotelTimestampFormatter.format(date)} (Hotel time)`
+  return `${hotelTimestampFormatter.format(date)} (Otel saati)`
 }
 
 function formatAge(ageMinutes: number): string {
-  if (ageMinutes < 1) return 'just now'
-  if (ageMinutes < 60) return `${ageMinutes} min ago`
+  if (ageMinutes < 1) return 'az önce'
+  if (ageMinutes < 60) return `${ageMinutes} dk önce`
   const hours = Math.floor(ageMinutes / 60)
   const mins = ageMinutes % 60
-  if (hours < 24) return mins > 0 ? `${hours}h ${mins}m ago` : `${hours}h ago`
+  if (hours < 24) return mins > 0 ? `${hours} sa ${mins} dk önce` : `${hours} sa önce`
   const days = Math.floor(hours / 24)
-  return `${days}d ago`
+  return `${days} gün önce`
 }
 
 function formatUsd(amount: number): string {
@@ -56,7 +56,7 @@ function formatUsd(amount: number): string {
 }
 
 function formatCount(value: number): string {
-  return value.toLocaleString('en-US')
+  return value.toLocaleString('tr-TR')
 }
 
 function UsagePanel({
@@ -69,8 +69,8 @@ function UsagePanel({
   usage: ServiceUsageSummary
 }) {
   const rows = [
-    { label: 'Last 7 days', stats: usage.last7d },
-    { label: 'Last 30 days', stats: usage.last30d },
+    { label: 'Son 7 gün', stats: usage.last7d },
+    { label: 'Son 30 gün', stats: usage.last30d },
   ]
 
   return (
@@ -85,11 +85,11 @@ function UsagePanel({
             <p className="text-xs font-medium text-muted-foreground">{label}</p>
             <div className="grid grid-cols-3 gap-2 text-sm">
               <div>
-                <p className="text-[11px] text-muted-foreground">Requests</p>
+                <p className="text-[11px] text-muted-foreground">İstek</p>
                 <p className="font-semibold tabular-nums">{formatCount(stats.requests)}</p>
               </div>
               <div>
-                <p className="text-[11px] text-muted-foreground">Errors</p>
+                <p className="text-[11px] text-muted-foreground">Hata</p>
                 <p
                   className={
                     stats.errors > 0
@@ -101,7 +101,7 @@ function UsagePanel({
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-muted-foreground">Spend</p>
+                <p className="text-[11px] text-muted-foreground">Maliyet</p>
                 <p className="font-semibold tabular-nums">{formatUsd(stats.costUsd)}</p>
               </div>
             </div>
@@ -117,33 +117,33 @@ export function SystemHealthCard({ snapshot }: SystemHealthCardProps) {
 
   const envItems = [
     {
-      label: 'Analytics Rollup',
+      label: 'Analitik Özeti',
       ready: env.analyticsEnabled,
-      readyText: 'Enabled',
-      notReadyText: 'Disabled',
+      readyText: 'Aktif',
+      notReadyText: 'Devre Dışı',
     },
     {
-      label: 'AI Weekly Summary',
+      label: 'Haftalık Yapay Zeka Özeti',
       ready: env.aiSummaryConfigured,
-      readyText: 'Configured',
-      notReadyText: 'Missing Key',
+      readyText: 'Yapılandırıldı',
+      notReadyText: 'Anahtar Eksik',
     },
     {
       label: 'Web Push VAPID',
       ready: env.vapidConfigured,
-      readyText: 'Configured',
-      notReadyText: 'Not Configured',
+      readyText: 'Yapılandırıldı',
+      notReadyText: 'Yapılandırılmadı',
     },
   ]
 
   const tableItems = [
-    { label: 'Reservations', count: tableCounts.reservations },
-    { label: 'Room Service Orders', count: tableCounts.roomServiceOrders },
-    { label: 'Support Requests', count: tableCounts.guestSupportRequests },
-    { label: 'Guest Feedbacks', count: tableCounts.guestFeedbacks },
-    { label: 'Analytics Daily Metrics', count: tableCounts.analyticsDailyMetrics },
-    { label: 'Guest Push Subs', count: tableCounts.pushSubscriptions },
-    { label: 'Admin Push Subs', count: tableCounts.adminPushSubscriptions },
+    { label: 'Rezervasyonlar', count: tableCounts.reservations },
+    { label: 'Oda Servisi Siparişleri', count: tableCounts.roomServiceOrders },
+    { label: 'Destek Talepleri', count: tableCounts.guestSupportRequests },
+    { label: 'Misafir Geri Bildirimleri', count: tableCounts.guestFeedbacks },
+    { label: 'Günlük Analitik Metrikleri', count: tableCounts.analyticsDailyMetrics },
+    { label: 'Misafir Bildirim Abonelikleri', count: tableCounts.pushSubscriptions },
+    { label: 'Yönetici Bildirim Abonelikleri', count: tableCounts.adminPushSubscriptions },
   ]
 
   return (
@@ -153,13 +153,13 @@ export function SystemHealthCard({ snapshot }: SystemHealthCardProps) {
           <div className="space-y-1">
             <CardTitle className="flex items-center gap-2 text-base">
               <Activity className="size-4" />
-              System Health
+              Sistem Sağlığı
             </CardTitle>
             <CardDescription>
-              Operational telemetry, cron heartbeat, AI usage, database volume, and runtime readiness.
+              Operasyonel telemetri, zamanlanmış görev durumu, yapay zeka kullanımı, veritabanı hacmi ve çalışma ortamı hazırlığı.
             </CardDescription>
           </div>
-          <Badge variant="outline">Super Admin</Badge>
+          <Badge variant="outline">Süper Yönetici</Badge>
         </div>
       </CardHeader>
 
@@ -169,18 +169,18 @@ export function SystemHealthCard({ snapshot }: SystemHealthCardProps) {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Clock className="size-4 text-muted-foreground" />
-                <h3 className="text-sm font-medium">Event Reminders Cron</h3>
+                <h3 className="text-sm font-medium">Etkinlik Hatırlatma Görevi</h3>
               </div>
               {cron.status === 'healthy' ? (
                 <Badge className="border-emerald-500/30 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-400">
-                  Healthy
+                  Sağlıklı
                 </Badge>
               ) : cron.status === 'stale' ? (
                 <Badge className="border-amber-500/30 bg-amber-500/15 text-amber-700 hover:bg-amber-500/15 dark:text-amber-400">
-                  Stale
+                  Gecikmiş
                 </Badge>
               ) : (
-                <Badge variant="outline">Not recorded yet</Badge>
+                <Badge variant="outline">Henüz kayıt yok</Badge>
               )}
             </div>
 
@@ -188,16 +188,16 @@ export function SystemHealthCard({ snapshot }: SystemHealthCardProps) {
               <div className="space-y-1 text-sm">
                 <p className="font-medium">{formatTimestamp(cron.lastRunAt)}</p>
                 <p className="text-xs text-muted-foreground">
-                  {cron.ageMinutes !== null ? `Last ran ${formatAge(cron.ageMinutes)}` : null}
+                  {cron.ageMinutes !== null ? `Son çalışma: ${formatAge(cron.ageMinutes)}` : null}
                   {cron.ageMinutes !== null && cron.sentCount !== null ? ' · ' : null}
                   {cron.sentCount !== null
-                    ? `${formatCount(cron.sentCount)} event reminder${cron.sentCount === 1 ? '' : 's'} dispatched`
+                    ? `${formatCount(cron.sentCount)} etkinlik hatırlatması gönderildi`
                     : null}
                 </p>
               </div>
             ) : (
               <p className="text-xs text-muted-foreground">
-                No heartbeat recorded in system_meta yet. Waiting for the first scheduled invocation of /api/cron/event-reminders.
+                Henüz system_meta tablosunda çalışma kaydı yok. /api/cron/event-reminders görevinin ilk zamanlanmış tetiklenmesi bekleniyor.
               </p>
             )}
           </div>
@@ -205,7 +205,7 @@ export function SystemHealthCard({ snapshot }: SystemHealthCardProps) {
           <div className="rounded-xl border p-4 space-y-3">
             <div className="flex items-center gap-2">
               <ShieldAlert className="size-4 text-muted-foreground" />
-              <h3 className="text-sm font-medium">Environment Readiness</h3>
+              <h3 className="text-sm font-medium">Ortam Hazırlığı</h3>
             </div>
             <div className="flex flex-wrap gap-2">
               {envItems.map((item) => (
@@ -235,15 +235,15 @@ export function SystemHealthCard({ snapshot }: SystemHealthCardProps) {
         <Separator />
 
         <div className="space-y-3">
-          <h3 className="text-sm font-medium">AI Chat &amp; Calorie Vision Usage</h3>
+          <h3 className="text-sm font-medium">Yapay Zeka Sohbet ve Kalori Analizi Kullanımı</h3>
           <div className="grid gap-4 lg:grid-cols-2">
             <UsagePanel
-              title="AI Chat"
+              title="Yapay Zeka Sohbet"
               icon={<Bot className="size-4 text-muted-foreground" />}
               usage={usage.aiChat}
             />
             <UsagePanel
-              title="Calorie Vision"
+              title="Kalori Analizi"
               icon={<Camera className="size-4 text-muted-foreground" />}
               usage={usage.calorieVision}
             />
@@ -255,7 +255,7 @@ export function SystemHealthCard({ snapshot }: SystemHealthCardProps) {
         <div className="space-y-3">
           <div className="flex items-center gap-2">
             <Database className="size-4 text-muted-foreground" />
-            <h3 className="text-sm font-medium">Database Row Counts</h3>
+            <h3 className="text-sm font-medium">Veritabanı Kayıt Sayıları</h3>
           </div>
           <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
             {tableItems.map((item) => (

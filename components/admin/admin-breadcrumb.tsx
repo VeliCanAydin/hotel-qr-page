@@ -10,26 +10,39 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
+import { ADMIN_PAGE_PERMISSIONS } from "@/lib/permissions"
 
-const LABELS: Record<string, string> = {
-  dashboard: "Dashboard",
-  services: "Services",
-  "room-service": "Room Service",
-  restaurant: "Restaurant",
-  content: "Content",
-  "hotel-info": "Hotel Info",
-  "kids-care": "Kids Care",
+const PATH_LABELS: Record<string, string> = Object.fromEntries(
+  ADMIN_PAGE_PERMISSIONS.map((page) => [page.href, page.label])
+)
+
+const SEGMENT_LABELS: Record<string, string> = {
+  dashboard: "Kontrol Paneli",
+  content: "İçerik",
+  services: "Hizmetler",
+  orders: "Siparişler",
+  events: "Etkinlikler",
+  guests: "Misafirler",
+  settings: "Ayarlar",
+  insights: "Analizler",
+  list: "Liste",
+  create: "Yeni Oluştur",
+  "room-service": "Oda Servisi",
+  "room-service-orders": "Oda Servisi Siparişleri",
+  restaurant: "Restoran",
+  bars: "Barlar",
+  "hotel-info": "Otel Bilgileri",
+  "kids-care": "Çocuk Kulübü",
+  "nearby-guide": "Yakın Çevre Rehberi",
   spa: "Spa",
-  "beach-pools": "Beach & Pools",
+  "beach-pools": "Plaj ve Havuzlar",
   wellness: "Wellness",
-  events: "Events",
-  list: "List Events",
-  create: "Create Event",
-  orders: "Orders",
-  guests: "Guests",
-  ai: "AI Assistant",
-  settings: "Settings",
-  "access-control": "Access Control",
+  translations: "Çeviriler",
+  feedback: "Geri Bildirimler",
+  "support-requests": "Destek Talepleri",
+  notifications: "Bildirimler",
+  ai: "Yapay Zeka Asistanı",
+  "access-control": "Erişim Kontrolü",
 }
 
 export function AdminBreadcrumb() {
@@ -41,7 +54,7 @@ export function AdminBreadcrumb() {
       <BreadcrumbList>
         {segments.map((segment, index) => {
           const href = "/" + segments.slice(0, index + 1).join("/")
-          const label = LABELS[segment] ?? segment
+          const label = PATH_LABELS[href] ?? SEGMENT_LABELS[segment] ?? segment
           const isLast = index === segments.length - 1
           const isFirst = index === 0
 

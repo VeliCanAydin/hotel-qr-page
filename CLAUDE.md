@@ -6,7 +6,7 @@
 
 1. **Misafir sitesi** (`/`) — QR okutan herkes: restoran menüleri, oda servisi, spa/wellness, etkinlikler, AI asistan
 2. **Misafir portalı** (`/portal`) — oda no + soyad ile giriş yapan misafirler: konaklama özeti, sipariş takibi, destek talebi takibi (`/portal/requests`), geri bildirim
-3. **Admin paneli** (`/dashboard`) — personel: içerik yönetimi, siparişler, rezervasyonlar, feedback/destek, rol bazlı erişim
+3. **Admin paneli** (`/dashboard`) — tek dilli Türkçe (`lang="tr"`) personel arayüzü: içerik yönetimi, siparişler, rezervasyonlar, geri bildirim/destek, rol bazlı erişim
 
 ---
 
@@ -61,7 +61,7 @@ app/
 │   ├── (main)/        # Public misafir sitesi
 │   ├── (guest)/portal/# Girişli misafir portalı (portal/layout.tsx requireGuestReservation ile korur) — /portal, /portal/room-service, /portal/requests, /portal/feedback
 │   └── (auth)/login/  # Misafir + personel giriş
-├── (admin)/dashboard/ # Admin panel (LOCALE'SİZ): content/, services/, orders/, events/, guests/, settings/
+├── (admin)/dashboard/ # Admin panel (LOCALE'SİZ, tek dilli Türkçe — lang="tr"): content/, services/, orders/, events/, guests/, settings/
 └── api/               # TÜM API route'ları (locale'siz): admin export'lar, ai-chat, guest-context, upload, blob-image, allergens vb.
 i18n/
 ├── routing.ts         # LOCALES sabiti (TEK KAYNAK) + defineRouting
@@ -127,7 +127,7 @@ Diller: `en` (temel/fallback), `tr`, `de`, `ru` — tek kaynak `LOCALES` (`i18n/
 
 ### Locale mimarisi (URL segmenti, cookie DEĞİL)
 
-- Tüm misafir yüzeyleri `app/[locale]/...` altında; **dashboard ve api locale'siz**. Kök `/` isteğini proxy'deki next-intl middleware'i Accept-Language'a göre yönlendirir (QR davranışı).
+- Tüm misafir yüzeyleri `app/[locale]/...` altında; **dashboard ve api locale'siz**. Admin paneli (`/dashboard`) tek dilli Türkçe (`lang="tr"`) olarak çalışır. Kök `/` isteğini proxy'deki next-intl middleware'i Accept-Language'a göre yönlendirir (QR davranışı).
 - Locale **HER ZAMAN `params`'tan gelir** — misafir sayfalarında `cookies()`/`headers()` çağırma, PPR'ı bozar. Her misafir layout + page'inde `setRequestLocale(locale)` çağrılır, yoksa sayfa dinamiğe düşer (build çıktısından `◐`/`○` kontrol et).
 - Misafir yüzeylerinde `next/link`/`next/navigation` yerine `@/i18n/navigation` kullanılır. Guest-session redirect hedefleri locale'li: `/${locale}/login`.
 - Statik UI string'leri `messages/*.json` (server: `getTranslations`, client: `useTranslations`). Tarih formatları `lib/dates.ts`'teki locale parametreli yardımcılarla.
@@ -148,6 +148,8 @@ Diller: `en` (temel/fallback), `tr`, `de`, `ru` — tek kaynak `LOCALES` (`i18n/
 ---
 
 ## Admin Panel Konvansiyonları
+
+**Dil:** `/dashboard` tek dilli Türkçe (`lang="tr"`). Tüm admin UI metinleri, hata mesajları, personel push bildirimleri, yönetici özetleri ve Excel dışa aktarma başlıkları Türkçe yazılır (iç DB/enum/RBAC anahtarları İngilizce kalır).
 
 **Sayfa deseni:** `page.tsx` (server, data fetch + `force-dynamic` gerekiyorsa) → `*-client.tsx` (`'use client'`, local state + optimistic update + `toast.promise` + shadcn Dialog formlar).
 

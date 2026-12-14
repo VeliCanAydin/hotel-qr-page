@@ -33,8 +33,8 @@ import {
 
 const TARGET_LOCALES = [
   { value: 'tr', label: 'Türkçe (TR)' },
-  { value: 'de', label: 'Deutsch (DE)' },
-  { value: 'ru', label: 'Русский (RU)' },
+  { value: 'de', label: 'Almanca (DE)' },
+  { value: 'ru', label: 'Rusça (RU)' },
 ] as const
 
 const ENTITY_OPTIONS = Object.entries(TRANSLATABLE_ENTITIES).map(([value, meta]) => ({
@@ -42,8 +42,34 @@ const ENTITY_OPTIONS = Object.entries(TRANSLATABLE_ENTITIES).map(([value, meta])
   label: meta.label,
 }))
 
-// cancellationPolicy -> "Cancellation Policy"
+const FIELD_LABELS: Record<string, string> = {
+  cancellationPolicy: 'İptal Politikası',
+  aboutText: 'Otel Hakkında',
+  beachDescription: 'Plaj Açıklaması',
+  beachNotes: 'Plaj Notları',
+  mainPoolDescription: 'Ana Havuz Açıklaması',
+  indoorPoolDescription: 'Kapalı Havuz Açıklaması',
+  kidsPoolDescription: 'Çocuk Havuzu Açıklaması',
+  generalNotes: 'Genel Notlar',
+  name: 'Ad',
+  description: 'Açıklama',
+  tags: 'Etiketler',
+  cuisine: 'Mutfak',
+  highlights: 'Öne Çıkanlar',
+  priceText: 'Fiyat Metni',
+  label: 'Başlık',
+  title: 'Başlık',
+  location: 'Konum',
+  note: 'Not',
+  distance: 'Mesafe',
+  eta: 'Ulaşım Süresi',
+  trigger: 'Başlık',
+  content: 'İçerik',
+  event: 'Aktivite',
+}
+
 function fieldLabel(field: string) {
+  if (FIELD_LABELS[field]) return FIELD_LABELS[field]
   const spaced = field.replace(/([A-Z])/g, ' $1')
   return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
@@ -71,7 +97,7 @@ export default function TranslationsClient({ initialEntityType, initialLocale, i
         setEntries(rows)
         setEdits({})
       } catch {
-        toast.error('Failed to load translations')
+        toast.error('Çeviriler yüklenemedi')
       }
     })
   }
@@ -117,9 +143,9 @@ export default function TranslationsClient({ initialEntityType, initialLocale, i
     const changes = dirtyChanges
     const promise = saveTranslations(entityType, locale, changes)
     toast.promise(promise, {
-      loading: 'Saving translations...',
-      success: `${changes.length} translation${changes.length === 1 ? '' : 's'} saved`,
-      error: 'Failed to save translations',
+      loading: 'Çeviriler kaydediliyor...',
+      success: `${changes.length} çeviri kaydedildi`,
+      error: 'Çeviriler kaydedilemedi',
     })
     promise
       .then(() => {
@@ -147,28 +173,28 @@ export default function TranslationsClient({ initialEntityType, initialLocale, i
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             <Languages className="h-6 w-6" />
-            Translations
+            Çeviriler
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Translate guest-facing content. Empty fields fall back to the English source text.
+            Misafir arayüzündeki içerikleri Türkçe, Almanca ve Rusça dillerine çevirin. Temel metinler İngilizcedir; boş bırakılan alanlarda İngilizce (Temel) metin gösterilir.
           </p>
         </div>
         <div className="flex items-center gap-2">
           {missingCount > 0 && (
             <Badge variant="secondary" className="rounded-full">
-              {missingCount} missing
+              {missingCount} eksik
             </Badge>
           )}
           <Button onClick={handleSave} disabled={dirtyChanges.length === 0 || isSaving || isLoading}>
             {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-            Save{dirtyChanges.length > 0 ? ` (${dirtyChanges.length})` : ''}
+            Kaydet{dirtyChanges.length > 0 ? ` (${dirtyChanges.length})` : ''}
           </Button>
         </div>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="space-y-1.5">
-          <Label>Content type</Label>
+          <Label>İçerik Türü</Label>
           <Select value={entityType} onValueChange={handleEntityTypeChange}>
             <SelectTrigger className="w-64">
               <SelectValue />
@@ -183,7 +209,7 @@ export default function TranslationsClient({ initialEntityType, initialLocale, i
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label>Language</Label>
+          <Label>Hedef Dil</Label>
           <Select value={locale} onValueChange={handleLocaleChange}>
             <SelectTrigger className="w-44">
               <SelectValue />
@@ -203,14 +229,14 @@ export default function TranslationsClient({ initialEntityType, initialLocale, i
         <CardContent className={isLoading ? 'pointer-events-none opacity-50' : undefined}>
           {entries.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              No content found for this type.
+              Bu içerik türü için kayıt bulunamadı.
             </p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-56">Item</TableHead>
-                  <TableHead className="w-1/3">English source</TableHead>
+                  <TableHead className="w-56">Öğe</TableHead>
+                  <TableHead className="w-1/3">İngilizce (Temel)</TableHead>
                   <TableHead>{localeLabel}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -241,7 +267,7 @@ export default function TranslationsClient({ initialEntityType, initialLocale, i
                               setEdits((previous) => ({ ...previous, [key]: event.target.value }))
                             }
                             rows={Math.min(6, Math.max(1, Math.ceil(cell.source.length / 60)))}
-                            placeholder="Falls back to English"
+                            placeholder="Boş bırakılırsa İngilizce (Temel) metin gösterilir"
                             className="min-h-9"
                           />
                         </TableCell>

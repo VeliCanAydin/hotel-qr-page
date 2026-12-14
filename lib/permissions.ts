@@ -6,146 +6,172 @@ export type AdminPagePermission = {
   description: string
 }
 
+// UI display labels for internal role/section keys (DB, JWT, and RBAC checks
+// MUST continue using the English internal keys).
+export const ROLE_DISPLAY_LABELS: Record<string, string> = {
+  'Super Admin': 'Süper Yönetici',
+  'Content Manager': 'İçerik Yöneticisi',
+  'Service Manager': 'Hizmet Yöneticisi',
+  'Guest Relations': 'Misafir İlişkileri',
+  Unassigned: 'Atanmamış',
+}
+
+export const SECTION_DISPLAY_LABELS: Record<string, string> = {
+  Core: 'Genel',
+  Content: 'İçerik Yönetimi',
+  Services: 'Hizmetler',
+  Operations: 'Operasyon',
+  Administration: 'Ayarlar',
+}
+
+export function getRoleDisplayLabel(roleName: string): string {
+  return ROLE_DISPLAY_LABELS[roleName] ?? roleName
+}
+
+export function getSectionDisplayLabel(section: string): string {
+  return SECTION_DISPLAY_LABELS[section] ?? section
+}
+
 export const ADMIN_PAGE_PERMISSIONS: AdminPagePermission[] = [
   {
     href: '/dashboard',
     key: 'dashboard',
-    label: 'Dashboard',
+    label: 'Kontrol Paneli',
     section: 'Core',
-    description: 'Home metrics, quick links and operational overview.',
+    description: 'Ana metrikler, hızlı bağlantılar ve canlı operasyon özeti.',
   },
   {
     href: '/dashboard/content',
     key: 'content-overview',
-    label: 'Content Overview',
+    label: 'İçerik Özeti',
     section: 'Content',
-    description: 'Central hub for managing all guest-facing content.',
+    description: 'Tüm misafir içeriklerini yönetmek için merkezi ekran.',
   },
   {
     href: '/dashboard/content/hotel-info',
     key: 'hotel-info',
-    label: 'Hotel Info',
+    label: 'Otel Bilgileri',
     section: 'Content',
-    description: 'Phone, Wi-Fi and policy content for guests.',
+    description: 'İletişim, Wi-Fi ve giriş-çıkış politikaları.',
   },
   {
     href: '/dashboard/content/kids-care',
     key: 'kids-care',
-    label: 'Kids Care',
+    label: 'Çocuk Kulübü',
     section: 'Content',
-    description: 'Kids club services, benefits and schedules.',
+    description: 'Çocuk kulübü hizmetleri, avantajları ve haftalık program.',
   },
   {
     href: '/dashboard/content/nearby-guide',
     key: 'nearby-guide',
-    label: 'Nearby Guide',
+    label: 'Yakın Çevre Rehberi',
     section: 'Content',
-    description: 'Nearby essentials and tourist attraction listings.',
+    description: 'Yakındaki temel ihtiyaç noktaları ve turistik yerler.',
   },
   {
     href: '/dashboard/content/beach-pools',
     key: 'beach-pools',
-    label: 'Beach & Pools',
+    label: 'Plaj ve Havuzlar',
     section: 'Content',
-    description: 'Beach and pool information shown to guests.',
+    description: 'Plaj ve havuz çalışma saatleri ile bilgilendirme metinleri.',
   },
   {
     href: '/dashboard/content/spa',
     key: 'spa',
     label: 'Spa',
     section: 'Content',
-    description: 'Spa services, pricing and reservation rules.',
+    description: 'Spa hizmetleri, fiyatlandırma ve rezervasyon kuralları.',
   },
   {
     href: '/dashboard/content/wellness',
     key: 'wellness',
     label: 'Wellness',
     section: 'Content',
-    description: 'Fitness and activity content for the guest portal.',
+    description: 'Fitness ve wellness aktivite içerikleri.',
   },
   {
     href: '/dashboard/content/translations',
     key: 'translations',
-    label: 'Translations',
+    label: 'Çeviriler',
     section: 'Content',
-    description: 'Guest-facing content translations for every supported language.',
+    description: 'Desteklenen tüm diller için misafir içerik çevirileri.',
   },
   {
     href: '/dashboard/services/restaurant',
     key: 'restaurant',
-    label: 'Restaurant Menu',
+    label: 'Restoran Menüsü',
     section: 'Services',
-    description: 'A-la-carte and restaurant menu content.',
+    description: 'A-la-carte ve restoran menü yönetimi.',
   },
   {
     href: '/dashboard/services/bars',
     key: 'bars',
-    label: 'Bar Menu',
+    label: 'Bar Menüsü',
     section: 'Services',
-    description: 'Bar list, opening hours and drink menus.',
+    description: 'Bar listesi, çalışma saatleri ve içecek menüleri.',
   },
   {
     href: '/dashboard/services/room-service',
     key: 'room-service',
-    label: 'Room Service',
+    label: 'Oda Servisi',
     section: 'Services',
-    description: 'In-room service catalog and pricing.',
+    description: 'Oda servisi ürün kataloğu, fiyatlandırma ve stok durumu.',
   },
   {
     href: '/dashboard/insights',
     key: 'insights',
-    label: 'Insights',
+    label: 'Analizler',
     section: 'Operations',
-    description: 'Action radar, SLA metrics, executive summary and QR analytics.',
+    description: 'Aksiyon radarı, SLA metrikleri, yönetici özeti ve QR analitiği.',
   },
   {
     href: '/dashboard/orders/room-service-orders',
     key: 'room-service-orders',
-    label: 'Room Service Orders',
+    label: 'Oda Servisi Siparişleri',
     section: 'Operations',
-    description: 'Guest orders and fulfillment workflow.',
+    description: 'Misafir siparişleri ve teslimat akışı.',
   },
   {
     href: '/dashboard/events/list',
     key: 'events',
-    label: 'Events',
+    label: 'Etkinlikler',
     section: 'Operations',
-    description: 'Hotel events and schedule management.',
+    description: 'Otel etkinlikleri ve program yönetimi.',
   },
   {
     href: '/dashboard/guests/list',
     key: 'guests',
-    label: 'Guest List',
+    label: 'Misafir Listesi',
     section: 'Operations',
-    description: 'Guest profiles and operational guest records.',
+    description: 'Rezervasyonlar ve check-in / check-out takibi.',
   },
   {
     href: '/dashboard/guests/feedback',
     key: 'guest-feedback',
-    label: 'Guest Feedback',
+    label: 'Misafir Geri Bildirimleri',
     section: 'Operations',
-    description: 'Daily guest ratings, review notes and follow-up tracking.',
+    description: 'Günlük misafir puanları, yorumlar ve takip notları.',
   },
   {
     href: '/dashboard/guests/support-requests',
     key: 'support-requests',
-    label: 'Support Requests',
+    label: 'Destek Talepleri',
     section: 'Operations',
-    description: 'Guest support requests and complaint follow-up.',
+    description: 'Misafir destek talepleri ve şikayet takibi.',
   },
   {
     href: '/dashboard/guests/notifications',
     key: 'notifications',
-    label: 'Notifications',
+    label: 'Bildirimler',
     section: 'Operations',
-    description: 'Send custom push notifications to in-house guests.',
+    description: 'Konaklayan misafirlere özel anlık bildirim gönderimi.',
   },
   {
     href: '/dashboard/settings/access-control',
     key: 'access-control',
-    label: 'Access Control',
+    label: 'Erişim Kontrolü',
     section: 'Administration',
-    description: 'Staff roles and dashboard page permissions.',
+    description: 'Personel rolleri, sayfa izinleri ve sistem sağlığı.',
   },
 ]
 
@@ -159,13 +185,13 @@ export type AdminRolePreset = {
 export const DEFAULT_ADMIN_ROLE_PRESETS: AdminRolePreset[] = [
   {
     name: 'Super Admin',
-    description: 'Full access to every dashboard page and staff permission.',
+    description: 'Tüm yönetim paneli sayfalarına ve personel yetkilerine tam erişim.',
     allowedPageKeys: ADMIN_PAGE_PERMISSIONS.map((page) => page.href),
     isSystem: true,
   },
   {
     name: 'Content Manager',
-    description: 'Maintains guest-facing content and media pages.',
+    description: 'Misafire dönük otel içeriklerini ve çevirileri yönetir.',
     allowedPageKeys: [
       '/dashboard',
       '/dashboard/content',
@@ -181,7 +207,7 @@ export const DEFAULT_ADMIN_ROLE_PRESETS: AdminRolePreset[] = [
   },
   {
     name: 'Service Manager',
-    description: 'Manages room service, menus and order operations.',
+    description: 'Oda servisi, restoran/bar menüleri ve sipariş operasyonlarını yönetir.',
     allowedPageKeys: [
       '/dashboard',
       '/dashboard/services/restaurant',
@@ -194,7 +220,7 @@ export const DEFAULT_ADMIN_ROLE_PRESETS: AdminRolePreset[] = [
   },
   {
     name: 'Guest Relations',
-    description: 'Handles guest records, events and operational follow-up.',
+    description: 'Misafir kayıtları, etkinlikler, geri bildirimler ve talep takibini yönetir.',
     allowedPageKeys: [
       '/dashboard',
       '/dashboard/events/list',

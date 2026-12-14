@@ -19,15 +19,15 @@ export type AnonymizedGuestComment = {
   message?: string
 }
 
-const SYSTEM_PROMPT = `You are a concise hospitality operations analyst for a luxury resort.
-Summarize the provided anonymized guest reviews and complaints (which may be in English, Turkish, German, or Russian) into English JSON.
-Never invent data or include personal information.
-Return ONLY valid JSON matching this exact schema:
+const SYSTEM_PROMPT = `Lüks bir tatil köyü için kısa ve net raporlama yapan bir otelcilik operasyon analistisin.
+Verilen anonimleştirilmiş misafir yorumlarını ve şikayetlerini (İngilizce, Türkçe, Almanca veya Rusça olabilir) doğal ve profesyonel Türkçe olarak JSON formatında özetle.
+Asla veri uydurma ve kişisel bilgi ekleme.
+YALNIZCA aşağıdaki şemaya tam uyan geçerli bir JSON döndür (JSON anahtar adlarını aynen koru):
 {
-  "executiveBrief": "2-3 short sentences summarizing overall guest sentiment and key operational takeaway.",
-  "topPraise": ["up to 3 concise praise themes"],
-  "topComplaints": ["up to 3 concise recurring complaint themes"],
-  "recommendedActions": ["up to 3 specific, practical actions hotel staff can take this week"]
+  "executiveBrief": "Genel misafir memnuniyetini ve temel operasyonel çıkarımı özetleyen 2-3 kısa Türkçe cümle.",
+  "topPraise": ["en fazla 3 kısa övgü teması (Türkçe)"],
+  "topComplaints": ["en fazla 3 kısa tekrarlayan şikayet teması (Türkçe)"],
+  "recommendedActions": ["otel personelinin bu hafta uygulayabileceği en fazla 3 somut ve pratik aksiyon (Türkçe)"]
 }`
 
 export async function generateWeeklyAiSummary(input: {
@@ -41,7 +41,7 @@ export async function generateWeeklyAiSummary(input: {
   if (!geminiKey && !openaiKey) {
     return {
       error:
-        'AI comment summary is not configured. Add GEMINI_API_KEY or OPENAI_API_KEY to .env.local.',
+        'AI yorum özeti yapılandırılmamış. .env.local dosyasına GEMINI_API_KEY veya OPENAI_API_KEY ekleyin.',
     }
   }
 
@@ -58,7 +58,7 @@ export async function generateWeeklyAiSummary(input: {
 
   if (trimmedComments.length === 0) {
     return {
-      error: 'No written guest comments or complaints were found in the last 7 days to summarize.',
+      error: 'Son 7 günde özetlenecek yazılı misafir yorumu veya şikayet bulunamadı.',
     }
   }
 
@@ -89,7 +89,7 @@ export async function generateWeeklyAiSummary(input: {
       )
       if (!res.ok) {
         console.error('[ai-summary] Gemini HTTP error:', res.status)
-        return { error: `AI summary request failed (${res.status}).` }
+        return { error: `AI özet isteği başarısız oldu (${res.status}).` }
       }
       const data = (await res.json()) as {
         candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
@@ -117,7 +117,7 @@ export async function generateWeeklyAiSummary(input: {
       })
       if (!res.ok) {
         console.error('[ai-summary] OpenAI HTTP error:', res.status)
-        return { error: `AI summary request failed (${res.status}).` }
+        return { error: `AI özet isteği başarısız oldu (${res.status}).` }
       }
       const data = (await res.json()) as {
         choices?: Array<{ message?: { content?: string } }>
@@ -139,6 +139,6 @@ export async function generateWeeklyAiSummary(input: {
     }
   } catch (err) {
     console.error('[ai-summary] generation error:', err)
-    return { error: 'Could not generate AI summary right now. Please try again.' }
+    return { error: 'AI özeti şu anda oluşturulamadı. Lütfen tekrar deneyin.' }
   }
 }

@@ -30,6 +30,24 @@ type ActivityWithId = { id: number; time: string; event: string }
 type DaySchedule = { day: string; activities: ActivityWithId[] }
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+const DAY_LABELS: Record<string, string> = {
+  Monday: "Pazartesi",
+  Tuesday: "Salı",
+  Wednesday: "Çarşamba",
+  Thursday: "Perşembe",
+  Friday: "Cuma",
+  Saturday: "Cumartesi",
+  Sunday: "Pazar",
+}
+const DAY_SHORT_LABELS: Record<string, string> = {
+  Monday: "Pzt",
+  Tuesday: "Sal",
+  Wednesday: "Çar",
+  Thursday: "Per",
+  Friday: "Cum",
+  Saturday: "Cmt",
+  Sunday: "Paz",
+}
 const EMPTY_SERVICE: KidsService = { id: '', title: '', description: '', image: '', imageAlt: '', orderIndex: 0 }
 
 export default function KidsCareClient({
@@ -105,12 +123,12 @@ export default function KidsCareClient({
       setItemsByService((prev) => ({ ...prev, [id]: [] }))
       setScheduleByService((prev) => ({ ...prev, [id]: DAYS.map((day) => ({ day, activities: [] })) }))
       setServiceDialogOpen(false)
-      toast.promise(createKidsService(newS), { loading: 'Creating...', success: 'Service created', error: 'Failed to create' })
+      toast.promise(createKidsService(newS), { loading: 'Oluşturuluyor...', success: 'Hizmet oluşturuldu', error: 'Oluşturma başarısız oldu' })
     } else {
       setServices((prev) => prev.map((s) => s.id === serviceForm.id ? serviceForm : s))
       setServiceDialogOpen(false)
       const { id, ...data } = serviceForm
-      toast.promise(updateKidsService(id, data), { loading: 'Saving...', success: 'Service updated', error: 'Failed to save' })
+      toast.promise(updateKidsService(id, data), { loading: 'Kaydediliyor...', success: 'Hizmet güncellendi', error: 'Kaydetme başarısız oldu' })
     }
   }
 
@@ -123,7 +141,7 @@ export default function KidsCareClient({
     setItemsByService((prev) => { const n = { ...prev }; delete n[id]; return n })
     setScheduleByService((prev) => { const n = { ...prev }; delete n[id]; return n })
     if (mainTab === `service-${id}`) setMainTab('info')
-    toast.promise(deleteKidsService(id), { loading: 'Deleting...', success: 'Service deleted', error: 'Failed to delete' })
+    toast.promise(deleteKidsService(id), { loading: 'Siliniyor...', success: 'Hizmet silindi', error: 'Silme başarısız oldu' })
   }
 
   // ── Accordion item handlers ──
@@ -151,7 +169,7 @@ export default function KidsCareClient({
       }))
       setItemDialogOpen(false)
       toast.promise(updateKidsServiceItem(editingItem.id, itemForm.trigger, itemForm.content), {
-        loading: 'Saving...', success: 'Item updated', error: 'Failed to update',
+        loading: 'Kaydediliyor...', success: 'Öğe güncellendi', error: 'Güncelleme başarısız oldu',
       })
     } else {
       const orderIndex = (itemsByService[activeServiceId] ?? []).length
@@ -165,13 +183,13 @@ export default function KidsCareClient({
           ...prev,
           [activeServiceId]: (prev[activeServiceId] ?? []).map((i) => i.id === tempId ? { ...i, id: realId } : i),
         }))
-        toast.success('Item added')
+        toast.success('Öğe eklendi')
       } catch {
         setItemsByService((prev) => ({
           ...prev,
           [activeServiceId]: (prev[activeServiceId] ?? []).filter((i) => i.id !== tempId),
         }))
-        toast.error('Failed to add item')
+        toast.error('Öğe eklenemedi')
       }
     }
   }
@@ -183,7 +201,7 @@ export default function KidsCareClient({
     const serviceId = Object.keys(itemsByService).find((sid) => itemsByService[sid].some((i) => i.id === id))
     if (!serviceId) return
     setItemsByService((prev) => ({ ...prev, [serviceId]: (prev[serviceId] ?? []).filter((i) => i.id !== id) }))
-    toast.promise(deleteKidsServiceItem(id), { loading: 'Removing...', success: 'Item removed', error: 'Failed to remove' })
+    toast.promise(deleteKidsServiceItem(id), { loading: 'Siliniyor...', success: 'Öğe silindi', error: 'Silme başarısız oldu' })
   }
 
   // ── Schedule dialog handlers ──
@@ -222,12 +240,12 @@ export default function KidsCareClient({
       }))
       setActivityDialogOpen(false)
       toast.promise(updateKidsActivity(editingActivity.id, activityForm.time, activityForm.event), {
-        loading: 'Saving...', success: 'Activity updated', error: 'Failed to update',
+        loading: 'Kaydediliyor...', success: 'Aktivite güncellendi', error: 'Güncelleme başarısız oldu',
       })
     } else {
       const dayActivities = currentDaySchedule?.activities ?? []
       if (dayActivities.some((a) => a.time === activityForm.time)) {
-        toast.error('An activity already exists at this time')
+        toast.error('Bu saatte zaten bir aktivite bulunuyor')
         return
       }
       const orderIndex = dayActivities.length
@@ -254,7 +272,7 @@ export default function KidsCareClient({
             }
           ),
         }))
-        toast.success('Activity added')
+        toast.success('Aktivite eklendi')
       } catch {
         setScheduleByService((prev) => ({
           ...prev,
@@ -265,7 +283,7 @@ export default function KidsCareClient({
             }
           ),
         }))
-        toast.error('Failed to add activity')
+        toast.error('Aktivite eklenemedi')
       }
     }
   }
@@ -283,20 +301,20 @@ export default function KidsCareClient({
         }
       ),
     }))
-    toast.promise(deleteKidsActivity(id), { loading: 'Removing...', success: 'Activity removed', error: 'Failed to remove' })
+    toast.promise(deleteKidsActivity(id), { loading: 'Siliniyor...', success: 'Aktivite silindi', error: 'Silme başarısız oldu' })
   }
 
   // ── Render ──
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Kids Care Management</h1>
-        <p className="text-sm text-muted-foreground mt-1">Manage kids care services, accordion items, and activity schedules</p>
+        <h1 className="text-2xl font-semibold">Çocuk Kulübü</h1>
+        <p className="text-sm text-muted-foreground mt-1">Çocuk kulübü hizmetlerini, bilgi öğelerini ve haftalık aktivite programlarını yönetin</p>
       </div>
 
       <Tabs value={mainTab} onValueChange={setMainTab}>
         <TabsList className="flex-wrap h-auto gap-1">
-          <TabsTrigger value="info">Services Info</TabsTrigger>
+          <TabsTrigger value="info">Hizmet Bilgileri</TabsTrigger>
           {services.map((s) => (
             <TabsTrigger key={s.id} value={`service-${s.id}`}>{s.title}</TabsTrigger>
           ))}
@@ -312,7 +330,7 @@ export default function KidsCareClient({
                     <div className="flex items-start justify-between">
                       <div>
                         <CardTitle className="text-base">{s.title}</CardTitle>
-                        <CardDescription className="text-xs mt-1">{s.image || 'No image set'}</CardDescription>
+                        <CardDescription className="text-xs mt-1">{s.image || 'Görsel belirlenmedi'}</CardDescription>
                       </div>
                       <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => openEditService(s)}>
                         <Pencil className="h-3.5 w-3.5" />
@@ -323,10 +341,10 @@ export default function KidsCareClient({
                     <p className="text-muted-foreground text-xs leading-relaxed line-clamp-2">{s.description}</p>
                     <div className="flex gap-2 flex-wrap">
                       <Badge variant="secondary" className="text-xs">
-                        {(itemsByService[s.id] ?? []).length} accordion items
+                        {(itemsByService[s.id] ?? []).length} bilgi öğesi
                       </Badge>
                       <Badge variant="outline" className="text-xs">
-                        {totalActivities(s.id)} activities
+                        {totalActivities(s.id)} aktivite
                       </Badge>
                     </div>
                   </CardContent>
@@ -337,7 +355,7 @@ export default function KidsCareClient({
                 className="rounded-lg border-2 border-dashed bg-muted/20 min-h-[180px] flex flex-col items-center justify-center gap-2 text-muted-foreground hover:border-muted-foreground/50 hover:text-foreground transition-colors"
               >
                 <Plus className="h-8 w-8" />
-                <span className="text-sm font-medium">Add Service</span>
+                <span className="text-sm font-medium">Hizmet Ekle</span>
               </button>
             </div>
           </div>
@@ -351,21 +369,21 @@ export default function KidsCareClient({
             <div className="space-y-4">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div>
-                  <h2 className="text-lg font-semibold">Accordion Items</h2>
+                  <h2 className="text-lg font-semibold">Bilgi Öğeleri</h2>
                   <p className="text-sm text-muted-foreground">{s.title}</p>
                 </div>
                 <Button size="sm" onClick={() => openAddItem(s.id)}>
-                  <Plus className="h-4 w-4 mr-2" />Add Item
+                  <Plus className="h-4 w-4 mr-2" />Öğe Ekle
                 </Button>
               </div>
 
               {(itemsByService[s.id] ?? []).length === 0 ? (
                 <div className="rounded-lg border border-dashed p-10 flex flex-col items-center gap-3 text-muted-foreground">
                   <LayoutList className="h-10 w-10" />
-                  <p className="font-medium">No items yet</p>
-                  <p className="text-sm text-center">Add accordion items to display in this service card.</p>
+                  <p className="font-medium">Henüz bilgi öğesi yok</p>
+                  <p className="text-sm text-center">Bu hizmet kartında görüntülenecek bilgi öğeleri ekleyin.</p>
                   <Button variant="outline" size="sm" className="mt-2" onClick={() => openAddItem(s.id)}>
-                    <Plus className="h-4 w-4 mr-2" />Add first item
+                    <Plus className="h-4 w-4 mr-2" />İlk öğeyi ekle
                   </Button>
                 </div>
               ) : (
@@ -373,9 +391,9 @@ export default function KidsCareClient({
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Trigger</TableHead>
-                        <TableHead>Content</TableHead>
-                        <TableHead className="w-20 text-right">Actions</TableHead>
+                        <TableHead>Başlık</TableHead>
+                        <TableHead>İçerik</TableHead>
+                        <TableHead className="w-20 text-right">İşlemler</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -408,23 +426,23 @@ export default function KidsCareClient({
             <div className="space-y-4">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div>
-                  <h2 className="text-lg font-semibold">Schedule</h2>
+                  <h2 className="text-lg font-semibold">Haftalık Program</h2>
                   <p className="text-sm text-muted-foreground">
-                    {totalActivities(s.id)} activities across the week
+                    Hafta boyunca {totalActivities(s.id)} aktivite
                   </p>
                 </div>
                 <Button size="sm" variant="outline" onClick={() => openScheduleDialog(s.id)}>
-                  <CalendarDays className="h-4 w-4 mr-2" />Edit Schedule
+                  <CalendarDays className="h-4 w-4 mr-2" />Programı Düzenle
                 </Button>
               </div>
 
               {totalActivities(s.id) === 0 ? (
                 <div className="rounded-lg border border-dashed p-10 flex flex-col items-center gap-3 text-muted-foreground">
                   <CalendarDays className="h-10 w-10" />
-                  <p className="font-medium">No schedule yet</p>
-                  <p className="text-sm text-center">Add weekly activities for this service.</p>
+                  <p className="font-medium">Henüz program yok</p>
+                  <p className="text-sm text-center">Bu hizmet için haftalık aktiviteler ekleyin.</p>
                   <Button variant="outline" size="sm" className="mt-2" onClick={() => openScheduleDialog(s.id)}>
-                    <Plus className="h-4 w-4 mr-2" />Add activities
+                    <Plus className="h-4 w-4 mr-2" />Aktivite ekle
                   </Button>
                 </div>
               ) : (
@@ -437,7 +455,7 @@ export default function KidsCareClient({
                         onClick={() => { openScheduleDialog(s.id); setScheduleActiveDay(day) }}
                         className="rounded-md border p-2 text-center hover:bg-muted/50 transition-colors"
                       >
-                        <p className="text-xs font-medium">{day.slice(0, 3)}</p>
+                        <p className="text-xs font-medium">{DAY_SHORT_LABELS[day] ?? day.slice(0, 3)}</p>
                         <p className="text-lg font-semibold tabular-nums">{count}</p>
                       </button>
                     )
@@ -454,36 +472,36 @@ export default function KidsCareClient({
       <Dialog open={serviceDialogOpen} onOpenChange={setServiceDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{isAddMode ? 'Add Service' : 'Edit Service'}</DialogTitle>
+            <DialogTitle>{isAddMode ? 'Hizmet Ekle' : 'Hizmeti Düzenle'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label>Title</Label>
+              <Label>Başlık</Label>
               <Input value={serviceForm.title} onChange={(e) => setServiceForm((p) => ({ ...p, title: e.target.value }))} />
             </div>
             <div className="space-y-2">
-              <Label>Description</Label>
+              <Label>Açıklama</Label>
               <Textarea value={serviceForm.description} onChange={(e) => setServiceForm((p) => ({ ...p, description: e.target.value }))} rows={3} />
             </div>
             <div className="space-y-2">
-              <Label>Image Path</Label>
+              <Label>Görsel Yolu</Label>
               <Input value={serviceForm.image} onChange={(e) => setServiceForm((p) => ({ ...p, image: e.target.value }))} placeholder="/kids-club.png" />
             </div>
             <div className="space-y-2">
-              <Label>Image Alt</Label>
+              <Label>Görsel Alt Metni</Label>
               <Input value={serviceForm.imageAlt} onChange={(e) => setServiceForm((p) => ({ ...p, imageAlt: e.target.value }))} />
             </div>
           </div>
           <DialogFooter className="flex-col-reverse sm:flex-row sm:justify-between gap-2">
             {!isAddMode && (
               <Button variant="destructive" size="sm" onClick={() => setConfirmDeleteServiceId(serviceForm.id)}>
-                Delete Service
+                Hizmeti Sil
               </Button>
             )}
             <div className="flex gap-2 justify-end">
-              <Button variant="outline" onClick={() => setServiceDialogOpen(false)}>Cancel</Button>
+              <Button variant="outline" onClick={() => setServiceDialogOpen(false)}>İptal</Button>
               <Button onClick={handleServiceSave} disabled={!serviceForm.title.trim()}>
-                {isAddMode ? 'Create Service' : 'Save Changes'}
+                {isAddMode ? 'Hizmet Oluştur' : 'Değişiklikleri Kaydet'}
               </Button>
             </div>
           </DialogFooter>
@@ -494,12 +512,12 @@ export default function KidsCareClient({
       <AlertDialog open={!!confirmDeleteServiceId} onOpenChange={(open) => !open && setConfirmDeleteServiceId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Service</AlertDialogTitle>
-            <AlertDialogDescription>This will permanently delete the service, all its accordion items, and its schedule.</AlertDialogDescription>
+            <AlertDialogTitle>Hizmeti Sil</AlertDialogTitle>
+            <AlertDialogDescription>Bu işlem hizmeti, tüm bilgi öğelerini ve haftalık programını kalıcı olarak silecektir.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={handleServiceDelete}>Delete</AlertDialogAction>
+            <AlertDialogCancel>İptal</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={handleServiceDelete}>Sil</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -508,22 +526,22 @@ export default function KidsCareClient({
       <Dialog open={itemDialogOpen} onOpenChange={setItemDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editingItem ? 'Edit Item' : 'Add Item'}</DialogTitle>
+            <DialogTitle>{editingItem ? 'Öğeyi Düzenle' : 'Öğe Ekle'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label>Trigger</Label>
-              <Input value={itemForm.trigger} onChange={(e) => setItemForm((p) => ({ ...p, trigger: e.target.value }))} placeholder="e.g. Operating Hours & Location" />
+              <Label>Başlık</Label>
+              <Input value={itemForm.trigger} onChange={(e) => setItemForm((p) => ({ ...p, trigger: e.target.value }))} placeholder="örn. Çalışma Saatleri ve Konum" />
             </div>
             <div className="space-y-2">
-              <Label>Content</Label>
-              <Textarea value={itemForm.content} onChange={(e) => setItemForm((p) => ({ ...p, content: e.target.value }))} rows={4} placeholder="e.g. Open from 10:30 to 23:30" />
+              <Label>İçerik</Label>
+              <Textarea value={itemForm.content} onChange={(e) => setItemForm((p) => ({ ...p, content: e.target.value }))} rows={4} placeholder="örn. 10:30 - 23:30 saatleri arasında açıktır" />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setItemDialogOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setItemDialogOpen(false)}>İptal</Button>
             <Button onClick={handleItemSave} disabled={!itemForm.trigger.trim()}>
-              {editingItem ? 'Save Changes' : 'Add Item'}
+              {editingItem ? 'Değişiklikleri Kaydet' : 'Öğe Ekle'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -533,12 +551,12 @@ export default function KidsCareClient({
       <AlertDialog open={!!deleteItemId} onOpenChange={(open) => !open && setDeleteItemId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove Item</AlertDialogTitle>
-            <AlertDialogDescription>This will permanently remove this accordion item.</AlertDialogDescription>
+            <AlertDialogTitle>Öğeyi Sil</AlertDialogTitle>
+            <AlertDialogDescription>Bu bilgi öğesi kalıcı olarak silinecektir.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={handleItemDelete}>Remove</AlertDialogAction>
+            <AlertDialogCancel>İptal</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={handleItemDelete}>Sil</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -555,7 +573,7 @@ export default function KidsCareClient({
           }}
         >
           <DialogHeader>
-            <DialogTitle>Schedule — {scheduleService?.title}</DialogTitle>
+            <DialogTitle>Haftalık Program — {scheduleService?.title}</DialogTitle>
           </DialogHeader>
 
           <Tabs value={scheduleActiveDay} onValueChange={setScheduleActiveDay}>
@@ -565,14 +583,14 @@ export default function KidsCareClient({
                   const count = scheduleByService[scheduleServiceId]?.find((d) => d.day === day)?.activities.length ?? 0
                   return (
                     <TabsTrigger key={day} value={day} className="gap-1.5">
-                      {day.slice(0, 3)}
+                      {DAY_SHORT_LABELS[day] ?? day.slice(0, 3)}
                       <Badge variant="secondary" className="text-xs h-4 px-1">{count}</Badge>
                     </TabsTrigger>
                   )
                 })}
               </TabsList>
               <Button size="sm" onClick={openAddActivity}>
-                <Plus className="h-4 w-4 mr-2" />Add Activity
+                <Plus className="h-4 w-4 mr-2" />Aktivite Ekle
               </Button>
             </div>
 
@@ -582,9 +600,9 @@ export default function KidsCareClient({
                   const activities = scheduleByService[scheduleServiceId]?.find((d) => d.day === day)?.activities ?? []
                   return activities.length === 0 ? (
                     <div className="rounded-lg border border-dashed p-8 flex flex-col items-center gap-2 text-muted-foreground">
-                      <p className="text-sm">No activities on {day}.</p>
+                      <p className="text-sm">{DAY_LABELS[day] ?? day} günü için aktivite bulunmuyor.</p>
                       <Button variant="outline" size="sm" onClick={openAddActivity}>
-                        <Plus className="h-4 w-4 mr-2" />Add Activity
+                        <Plus className="h-4 w-4 mr-2" />Aktivite Ekle
                       </Button>
                     </div>
                   ) : (
@@ -592,9 +610,9 @@ export default function KidsCareClient({
                       <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead className="w-[100px]">Time</TableHead>
-                            <TableHead>Activity</TableHead>
-                            <TableHead className="w-[90px] text-right">Actions</TableHead>
+                            <TableHead className="w-[100px]">Saat</TableHead>
+                            <TableHead>Aktivite</TableHead>
+                            <TableHead className="w-[90px] text-right">İşlemler</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -603,7 +621,7 @@ export default function KidsCareClient({
                               <TableCell className="font-mono text-sm font-medium tabular-nums">{activity.time}</TableCell>
                               <TableCell>
                                 {activity.event === 'Closed'
-                                  ? <Badge variant="outline" className="text-muted-foreground">Closed</Badge>
+                                  ? <Badge variant="outline" className="text-muted-foreground">Kapalı</Badge>
                                   : activity.event}
                               </TableCell>
                               <TableCell className="text-right">
@@ -631,7 +649,7 @@ export default function KidsCareClient({
           </Tabs>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setScheduleDialogOpen(false)}>Close</Button>
+            <Button variant="outline" onClick={() => setScheduleDialogOpen(false)}>Kapat</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -640,27 +658,27 @@ export default function KidsCareClient({
       <Dialog open={activityDialogOpen} onOpenChange={setActivityDialogOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>{editingActivity ? 'Edit Activity' : `Add Activity — ${scheduleActiveDay}`}</DialogTitle>
+            <DialogTitle>{editingActivity ? 'Aktiviteyi Düzenle' : `Aktivite Ekle — ${DAY_LABELS[scheduleActiveDay] ?? scheduleActiveDay}`}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label htmlFor="act-time">Time</Label>
+              <Label htmlFor="act-time">Saat</Label>
               <Input id="act-time" type="time" value={activityForm.time}
                 onChange={(e) => setActivityForm((p) => ({ ...p, time: e.target.value }))}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="act-event">Activity Name</Label>
+              <Label htmlFor="act-event">Aktivite Adı</Label>
               <Input id="act-event" value={activityForm.event}
                 onChange={(e) => setActivityForm((p) => ({ ...p, event: e.target.value }))}
-                placeholder="e.g. Pool Game"
+                placeholder="örn. Havuz Oyunları"
               />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setActivityDialogOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setActivityDialogOpen(false)}>İptal</Button>
             <Button onClick={handleActivitySave} disabled={!activityForm.event.trim() || !activityForm.time}>
-              {editingActivity ? 'Save Changes' : 'Add Activity'}
+              {editingActivity ? 'Değişiklikleri Kaydet' : 'Aktivite Ekle'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -670,17 +688,17 @@ export default function KidsCareClient({
       <AlertDialog open={deleteActivityId !== null} onOpenChange={(open) => !open && setDeleteActivityId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove Activity</AlertDialogTitle>
+            <AlertDialogTitle>Aktiviteyi Sil</AlertDialogTitle>
             <AlertDialogDescription>
-              Remove this activity from {scheduleActiveDay}?
+              Bu aktiviteyi {DAY_LABELS[scheduleActiveDay] ?? scheduleActiveDay} programından silmek istediğinize emin misiniz?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>İptal</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleActivityDelete}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >Remove</AlertDialogAction>
+            >Sil</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

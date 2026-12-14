@@ -21,7 +21,7 @@ export async function subscribeAdminPush(input: {
   const session = await requireAdmin()
   const parsed = subscriptionSchema.safeParse(input)
   if (!parsed.success) {
-    return { error: 'Invalid push subscription.' }
+    return { error: 'Geçersiz bildirim aboneliği.' }
   }
 
   await db
@@ -51,7 +51,7 @@ export async function unsubscribeAdminPush(
 ): Promise<{ ok: true } | { error: string }> {
   const session = await requireAdmin()
   if (!endpoint || endpoint.length > 2000) {
-    return { error: 'Invalid endpoint.' }
+    return { error: 'Geçersiz uç nokta.' }
   }
 
   await db

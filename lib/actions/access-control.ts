@@ -10,7 +10,7 @@ export async function updateRoleAccess(roleId: number, pageKey: string, isAllowe
 
   const [role] = await db.select().from(adminRoles).where(eq(adminRoles.id, roleId)).limit(1)
   if (!role) {
-    throw new Error('Role not found')
+    throw new Error('Rol bulunamadı')
   }
 
   const [existing] = await db
@@ -37,12 +37,12 @@ export async function updateRoleAccess(roleId: number, pageKey: string, isAllowe
 export async function updateStaffRole(userId: number, roleId: number | null) {
   const session = await requireAdmin('/dashboard/settings/access-control')
   if (session.userId === userId) {
-    throw new Error('You cannot change your own role')
+    throw new Error('Kendi rolünüzü değiştiremezsiniz')
   }
 
   const [user] = await db.select().from(adminUsers).where(eq(adminUsers.id, userId)).limit(1)
   if (!user) {
-    throw new Error('User not found')
+    throw new Error('Kullanıcı bulunamadı')
   }
 
   await db.update(adminUsers).set({ roleId }).where(eq(adminUsers.id, userId))

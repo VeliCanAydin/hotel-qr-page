@@ -13,12 +13,12 @@
 // lib/actions/menu-templates.ts + lib/translations.ts (copyTranslationsBatch).
 export const TRANSLATABLE_ENTITIES = {
   hotel_info: {
-    label: 'Hotel Information',
+    label: 'Otel Bilgileri',
     singleton: true,
     fields: ['cancellationPolicy', 'aboutText'],
   },
   beach_pools_info: {
-    label: 'Beach & Pools',
+    label: 'Plaj ve Havuzlar',
     singleton: true,
     fields: [
       'beachDescription',
@@ -30,68 +30,68 @@ export const TRANSLATABLE_ENTITIES = {
     ],
   },
   spa_service: {
-    label: 'Spa Services',
+    label: 'Spa Hizmetleri',
     fields: ['name', 'description', 'tags'],
   },
   wellness_service: {
-    label: 'Wellness Services',
+    label: 'Wellness Hizmetleri',
     fields: ['name', 'description'],
   },
   restaurant: {
-    label: 'Restaurants',
+    label: 'Restoranlar',
     fields: ['name', 'cuisine', 'description'],
   },
   menu_item: {
-    label: 'Menu Items',
+    label: 'Menü Ürünleri',
     fields: ['name', 'description'],
   },
   bar: {
-    label: 'Bars',
+    label: 'Barlar',
     fields: ['name', 'description', 'highlights'],
   },
   bar_menu_item: {
-    label: 'Bar Menu Items',
+    label: 'Bar Menü Ürünleri',
     // priceText is translatable for the "Bottle/Şişe/Flasche" word in paired prices
     fields: ['name', 'description', 'priceText'],
   },
   bar_menu_category: {
-    label: 'Bar Menu Categories',
+    label: 'Bar Menü Kategorileri',
     fields: ['label'],
   },
   room_service_item: {
-    label: 'Room Service Items',
+    label: 'Oda Servisi Ürünleri',
     fields: ['name', 'description'],
   },
   event: {
-    label: 'Events',
+    label: 'Etkinlikler',
     fields: ['title', 'description', 'location'],
   },
   nearby_guide_item: {
-    label: 'Nearby Guide',
+    label: 'Yakın Çevre Rehberi',
     fields: ['name', 'note', 'distance', 'eta'],
   },
   kids_service: {
-    label: 'Kids Care — Services',
+    label: 'Çocuk Kulübü — Hizmetler',
     fields: ['title', 'description'],
   },
   kids_service_item: {
-    label: 'Kids Care — Service Details',
+    label: 'Çocuk Kulübü — Hizmet Detayları',
     fields: ['trigger', 'content'],
   },
   kids_activity: {
-    label: 'Kids Care — Activities',
+    label: 'Çocuk Kulübü — Aktiviteler',
     fields: ['event'],
   },
   menu_category: {
-    label: 'Menu Categories',
+    label: 'Menü Kategorileri',
     fields: ['label'],
   },
   room_service_category: {
-    label: 'Room Service Categories',
+    label: 'Oda Servisi Kategorileri',
     fields: ['label'],
   },
   allergen: {
-    label: 'Allergens',
+    label: 'Alerjenler',
     fields: ['label'],
   },
 } as const

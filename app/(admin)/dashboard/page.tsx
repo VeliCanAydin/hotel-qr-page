@@ -25,43 +25,43 @@ import {
 
 const quickLinks = [
   {
-    title: "Hotel Info",
-    description: "Contact, WiFi, check-in policies",
+    title: "Otel Bilgileri",
+    description: "İletişim, Wi-Fi ve giriş-çıkış politikaları",
     icon: Hotel,
     href: "/dashboard/content/hotel-info",
     color: "text-blue-500",
   },
   {
-    title: "Spa Services",
-    description: "Manage spa & wellness services",
+    title: "Spa Hizmetleri",
+    description: "Spa ve wellness hizmetlerini yönetin",
     icon: Flower,
     href: "/dashboard/content/spa",
     color: "text-purple-500",
   },
   {
-    title: "Beach & Pools",
-    description: "Beach and pool information",
+    title: "Plaj ve Havuzlar",
+    description: "Plaj ve havuz çalışma saatleri ile bilgiler",
     icon: TreePalm,
     href: "/dashboard/content/beach-pools",
     color: "text-cyan-500",
   },
   {
-    title: "Room Service",
-    description: "Food, beverages and in-room services",
+    title: "Oda Servisi",
+    description: "Yiyecek, içecek ve oda içi hizmetler",
     icon: HandPlatter,
     href: "/dashboard/services/room-service",
     color: "text-orange-500",
   },
   {
-    title: "Restaurant Menu",
-    description: "A-la-carte and restaurant details",
+    title: "Restoran Menüsü",
+    description: "A-la-carte ve restoran detayları",
     icon: Utensils,
     href: "/dashboard/services/restaurant",
     color: "text-green-500",
   },
   {
-    title: "Events Calendar",
-    description: "Schedule and manage hotel events",
+    title: "Etkinlik Takvimi",
+    description: "Otel etkinliklerini planlayın ve yönetin",
     icon: CalendarDays,
     href: "/dashboard/events/list",
     color: "text-red-500",
@@ -93,35 +93,35 @@ export default async function DashboardPage() {
   const liveOperationCards = [
     overview.orders
       ? {
-          title: "Active Room Service",
+          title: "Aktif Oda Servisi",
           value: overview.orders.activeCount,
-          description: `${overview.orders.pendingCount} pending · $${overview.orders.todayRevenue.toFixed(2)} today`,
+          description: `${overview.orders.pendingCount} beklemede · Bugün $${overview.orders.todayRevenue.toFixed(2)}`,
           icon: ShoppingCart,
           href: "/dashboard/orders/room-service-orders",
           urgentBadge:
             overview.orders.pendingCount > 0
-              ? `${overview.orders.pendingCount} pending`
+              ? `${overview.orders.pendingCount} beklemede`
               : null,
         }
       : null,
     overview.support
       ? {
-          title: "Open Support Requests",
+          title: "Açık Destek Talepleri",
           value: overview.support.openCount + overview.support.inProgressCount,
-          description: `${overview.support.openCount} open · ${overview.support.openComplaintCount} complaints`,
+          description: `${overview.support.openCount} açık · ${overview.support.openComplaintCount} şikayet`,
           icon: Headset,
           href: "/dashboard/guests/support-requests",
           urgentBadge:
             overview.support.openCount > 0
-              ? `${overview.support.openCount} open`
+              ? `${overview.support.openCount} açık`
               : null,
         }
       : null,
     overview.guests
       ? {
-          title: "In-House Guests",
+          title: "Konaklayan Misafirler",
           value: overview.guests.inHouseCount,
-          description: `${overview.guests.arrivalsToday} arriving · ${overview.guests.departuresToday} departing today`,
+          description: `Bugün ${overview.guests.arrivalsToday} giriş · ${overview.guests.departuresToday} çıkış`,
           icon: Users,
           href: "/dashboard/guests/list",
           urgentBadge: null,
@@ -129,7 +129,7 @@ export default async function DashboardPage() {
       : null,
     overview.satisfaction
       ? {
-          title: "Guest Satisfaction 30d",
+          title: "Misafir Memnuniyeti (30g)",
           value:
             overview.satisfaction.avgRating !== null
               ? `${overview.satisfaction.avgRating.toFixed(1)}/5`
@@ -140,12 +140,12 @@ export default async function DashboardPage() {
                 ? `+${overview.satisfaction.nps.nps}`
                 : overview.satisfaction.nps.nps
               : "—"
-          } · ${overview.satisfaction.pendingFollowUps} follow-ups`,
+          } · ${overview.satisfaction.pendingFollowUps} takip gerekli`,
           icon: Star,
           href: "/dashboard/guests/feedback",
           urgentBadge:
             overview.satisfaction.pendingFollowUps > 0
-              ? `${overview.satisfaction.pendingFollowUps} follow-ups`
+              ? `${overview.satisfaction.pendingFollowUps} takip`
               : null,
         }
       : null,
@@ -158,30 +158,30 @@ export default async function DashboardPage() {
 
   const stats = [
     {
-      title: "Room Service Items",
+      title: "Oda Servisi Ürünleri",
       value: roomServiceRows.length,
-      description: `${foodCount} food · ${beverageCount} beverages · ${serviceCount} services`,
+      description: `${foodCount} yiyecek · ${beverageCount} içecek · ${serviceCount} hizmet`,
       icon: HandPlatter,
       href: "/dashboard/services/room-service",
     },
     {
-      title: "A-La-Carte Menu",
+      title: "A-La-Carte Menü",
       value: menuItemRows.length,
-      description: "Across all restaurant menus",
+      description: "Tüm restoran menüleri toplamı",
       icon: Utensils,
       href: "/dashboard/services/restaurant",
     },
     {
-      title: "Hotel Events",
+      title: "Otel Etkinlikleri",
       value: eventRows.length,
-      description: `Across ${eventDateCount} dates`,
+      description: `${eventDateCount} farklı tarihte`,
       icon: CalendarDays,
       href: "/dashboard/events/list",
     },
     {
-      title: "Kids Activities",
+      title: "Çocuk Aktiviteleri",
       value: kidsActivityCount,
-      description: "Weekly schedule — 7 days",
+      description: "Haftalık program — 7 gün",
       icon: Baby,
       href: "/dashboard/content/kids-care",
     },
@@ -194,21 +194,21 @@ export default async function DashboardPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Dashboard</h1>
+          <h1 className="text-2xl font-semibold">Kontrol Paneli</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Dosinia Luxury Resort — Content Management
+            Dosinia Luxury Resort — Operasyon ve İçerik Yönetimi
           </p>
         </div>
         <Badge variant="outline" className="gap-1.5">
           <TrendingUp className="h-3.5 w-3.5" />
-          All systems operational
+          Tüm sistemler aktif
         </Badge>
       </div>
 
       {liveOperationCards.length > 0 ? (
         <>
           <section className="space-y-4">
-            <h2 className="text-lg font-medium">Live Operations</h2>
+            <h2 className="text-lg font-medium">Canlı Operasyon</h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {liveOperationCards.map((card) => (
                 <Link key={card.href} href={card.href}>
@@ -264,7 +264,7 @@ export default async function DashboardPage() {
         ) : (
           <Card className="col-span-full border-dashed">
             <CardContent className="flex min-h-32 items-center justify-center text-sm text-muted-foreground">
-              No dashboard metrics are assigned to your role yet.
+              Rolünüze atanmış kontrol paneli metriği bulunmuyor.
             </CardContent>
           </Card>
         )}
@@ -273,7 +273,7 @@ export default async function DashboardPage() {
       <Separator />
 
       <div>
-        <h2 className="text-lg font-medium mb-4">Content Management</h2>
+        <h2 className="text-lg font-medium mb-4">İçerik Yönetimi</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {visibleQuickLinks.map((link) => (
             <Card key={link.href} className="hover:bg-accent/50 transition-colors">
@@ -291,7 +291,7 @@ export default async function DashboardPage() {
               <CardContent className="pt-0">
                 <Button asChild variant="outline" size="sm" className="w-full">
                   <Link href={link.href}>
-                    Manage
+                    Yönet
                     <ArrowRight className="h-3.5 w-3.5 ml-2" />
                   </Link>
                 </Button>
@@ -301,7 +301,7 @@ export default async function DashboardPage() {
           {!visibleQuickLinks.length ? (
             <Card className="border-dashed">
               <CardContent className="flex min-h-32 items-center justify-center text-sm text-muted-foreground">
-                No dashboard sections are assigned to your role yet.
+                Rolünüze atanmış yönetim bölümü bulunmuyor.
               </CardContent>
             </Card>
           ) : null}

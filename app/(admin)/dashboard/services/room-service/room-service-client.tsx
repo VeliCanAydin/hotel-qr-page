@@ -58,7 +58,7 @@ export default function RoomServiceClient({
 
   const tabs = useMemo(
     () => [
-      { value: "all", label: "All" },
+      { value: "all", label: "Tümü" },
       ...categories.map((c) => ({ value: c.id, label: c.label })),
     ],
     [categories]
@@ -97,7 +97,7 @@ export default function RoomServiceClient({
     const id = trimmed.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "")
     if (!categories.some((c) => c.id === id)) {
       setCategories((prev) => [...prev, { id, label: trimmed, orderIndex: prev.length }])
-      toast.promise(createRoomServiceCategory(id, trimmed), { loading: "Adding...", success: "Category added", error: "Failed" })
+      toast.promise(createRoomServiceCategory(id, trimmed), { loading: "Ekleniyor...", success: "Kategori eklendi", error: "Eklenemedi" })
     }
     setForm((p) => ({ ...p, category: id }))
     setAddingCategory(false)
@@ -111,14 +111,14 @@ export default function RoomServiceClient({
       setItems((prev) => prev.map((i) => (i.id === editingItem.id ? updated : i)))
       setDialogOpen(false)
       toast.promise(updateRoomServiceItem(editingItem.id, form), {
-        loading: "Saving...", success: "Item updated", error: "Failed to save",
+        loading: "Kaydediliyor...", success: "Ürün güncellendi", error: "Kaydedilemedi",
       })
     } else {
       const newItem: RoomServiceItem = { id: crypto.randomUUID(), ...form }
       setItems((prev) => [...prev, newItem])
       setDialogOpen(false)
       toast.promise(createRoomServiceItem(newItem), {
-        loading: "Saving...", success: "Item added", error: "Failed to add",
+        loading: "Kaydediliyor...", success: "Ürün eklendi", error: "Eklenemedi",
       })
     }
   }
@@ -126,9 +126,9 @@ export default function RoomServiceClient({
   function handleAvailabilityToggle(item: RoomServiceItem, isAvailable: boolean) {
     setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, isAvailable } : i)))
     toast.promise(setRoomServiceItemAvailability(item.id, isAvailable), {
-      loading: "Updating...",
-      success: `"${item.name}" is now ${isAvailable ? "available" : "sold out"}`,
-      error: "Failed to update availability",
+      loading: "Güncelleniyor...",
+      success: `"${item.name}" artık ${isAvailable ? "mevcut" : "tükendi"}`,
+      error: "Stok durumu güncellenemedi",
     })
   }
 
@@ -139,7 +139,7 @@ export default function RoomServiceClient({
     setItems((prev) => prev.filter((i) => i.id !== id))
     setDeleteId(null)
     toast.promise(deleteRoomServiceItem(id), {
-      loading: "Deleting...", success: `"${item?.name}" deleted`, error: "Failed to delete",
+      loading: "Siliniyor...", success: `"${item?.name}" silindi`, error: "Silinemedi",
     })
   }
 
@@ -147,11 +147,11 @@ export default function RoomServiceClient({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Room Service</h1>
-          <p className="text-sm text-muted-foreground mt-1">Manage food, beverages and in-room service items</p>
+          <h1 className="text-2xl font-semibold">Oda Servisi</h1>
+          <p className="text-sm text-muted-foreground mt-1">Yiyecek, içecek ve oda içi servis ürünlerini yönetin</p>
         </div>
         <Button onClick={openAdd}>
-          <Plus className="h-4 w-4 mr-2" />Add Item
+          <Plus className="h-4 w-4 mr-2" />Ürün Ekle
         </Button>
       </div>
 
@@ -170,12 +170,12 @@ export default function RoomServiceClient({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Price</TableHead>
-                  <TableHead className="hidden lg:table-cell">Description</TableHead>
-                  <TableHead className="w-[110px]">Available</TableHead>
-                  <TableHead className="w-[90px] text-right">Actions</TableHead>
+                  <TableHead>Ad</TableHead>
+                  <TableHead>Kategori</TableHead>
+                  <TableHead>Fiyat</TableHead>
+                  <TableHead className="hidden lg:table-cell">Açıklama</TableHead>
+                  <TableHead className="w-[110px]">Mevcut</TableHead>
+                  <TableHead className="w-[90px] text-right">İşlemler</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -186,7 +186,7 @@ export default function RoomServiceClient({
                       <Badge variant="outline" className="text-xs">{categoryLabel(item.category)}</Badge>
                     </TableCell>
                     <TableCell className="tabular-nums">
-                      {item.price === 0 ? <Badge variant="secondary">Free</Badge> : `$${item.price.toFixed(2)}`}
+                      {item.price === 0 ? <Badge variant="secondary">Ücretsiz</Badge> : `$${item.price.toFixed(2)}`}
                     </TableCell>
                     <TableCell className="hidden lg:table-cell text-muted-foreground text-sm max-w-xs truncate">
                       {item.description}
@@ -196,10 +196,10 @@ export default function RoomServiceClient({
                         <Switch
                           checked={item.isAvailable !== false}
                           onCheckedChange={(checked) => handleAvailabilityToggle(item, checked)}
-                          aria-label={`Toggle availability of ${item.name}`}
+                          aria-label={`${item.name} mevcut durumunu değiştir`}
                         />
                         {item.isAvailable === false && (
-                          <Badge variant="secondary" className="text-xs">Sold out</Badge>
+                          <Badge variant="secondary" className="text-xs">Tükendi</Badge>
                         )}
                       </div>
                     </TableCell>
@@ -221,7 +221,7 @@ export default function RoomServiceClient({
                 {filtered.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center text-muted-foreground py-10">
-                      No items in this category
+                      Bu kategoride ürün bulunmuyor
                     </TableCell>
                   </TableRow>
                 )}
@@ -234,35 +234,35 @@ export default function RoomServiceClient({
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editingItem ? "Edit Item" : "Add New Item"}</DialogTitle>
+            <DialogTitle>{editingItem ? "Ürünü Düzenle" : "Yeni Ürün Ekle"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">Ad</Label>
               <Input id="name" value={form.name}
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                placeholder="e.g. Club Sandwich"
+                placeholder="örn. Kulüp Sandviç"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
+              <Label htmlFor="description">Açıklama</Label>
               <Textarea id="description" value={form.description}
                 onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-                placeholder="Brief description" rows={3}
+                placeholder="Kısa açıklama" rows={3}
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="price">Price ($)</Label>
+                <Label htmlFor="price">Fiyat ($)</Label>
                 <Input id="price" type="number" min="0" step="0.01" value={form.price}
                   onChange={(e) => setForm((p) => ({ ...p, price: parseFloat(e.target.value) || 0 }))}
                 />
               </div>
               <div className="space-y-2">
-                <Label>Category</Label>
+                <Label>Kategori</Label>
                 {addingCategory ? (
                   <div className="flex gap-2">
-                    <Input autoFocus value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder="e.g. Desserts"
+                    <Input autoFocus value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder="örn. Tatlılar"
                       onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAddCategory() } }} />
                     <Button type="button" size="icon" variant="default" onClick={handleAddCategory} disabled={!newCategoryName.trim()}><Plus className="h-4 w-4" /></Button>
                     <Button type="button" size="icon" variant="ghost" onClick={() => { setAddingCategory(false); setNewCategoryName("") }}><X className="h-4 w-4" /></Button>
@@ -272,12 +272,12 @@ export default function RoomServiceClient({
                     if (v === "__add_new__") { setAddingCategory(true); setNewCategoryName("") }
                     else setForm((p) => ({ ...p, category: v }))
                   }}>
-                    <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Kategori seçin" /></SelectTrigger>
                     <SelectContent>
                       {categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}
                       <SelectSeparator />
                       <SelectItem value="__add_new__">
-                        <span className="flex items-center gap-2 text-muted-foreground"><Plus className="h-3.5 w-3.5" />Add Category...</span>
+                        <span className="flex items-center gap-2 text-muted-foreground"><Plus className="h-3.5 w-3.5" />Kategori Ekle...</span>
                       </SelectItem>
                     </SelectContent>
                   </Select>
@@ -286,9 +286,9 @@ export default function RoomServiceClient({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>İptal</Button>
             <Button onClick={handleSave} disabled={!form.name.trim() || !form.category}>
-              {editingItem ? "Save Changes" : "Add Item"}
+              {editingItem ? "Kaydet" : "Ürün Ekle"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -297,15 +297,15 @@ export default function RoomServiceClient({
       <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Item</AlertDialogTitle>
-            <AlertDialogDescription>This will permanently remove the item from room service.</AlertDialogDescription>
+            <AlertDialogTitle>Ürünü Sil</AlertDialogTitle>
+            <AlertDialogDescription>Bu işlem ürünü oda servisinden kalıcı olarak kaldıracaktır.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>İptal</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >Delete</AlertDialogAction>
+            >Sil</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

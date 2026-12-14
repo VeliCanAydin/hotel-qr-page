@@ -90,8 +90,8 @@ export async function createRoomServiceOrder(
 
   after(async () => {
     await sendPushToAdminRoles(['Super Admin', 'Service Manager'], {
-      title: 'New Room Service Order',
-      body: `Room ${reservation.roomNumber} · $${totalAmount.toFixed(2)}`,
+      title: 'Yeni Oda Servisi Siparişi',
+      body: `Oda ${reservation.roomNumber} · $${totalAmount.toFixed(2)}`,
       url: '/dashboard/orders/room-service-orders',
     })
   })

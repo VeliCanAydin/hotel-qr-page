@@ -27,16 +27,21 @@ type NearbyGuideForm = NearbyGuideItem
 
 const SECTION_OPTIONS: NearbyGuideSection[] = ["Nearby Essentials", "Tourist Attractions"]
 
+const SECTION_LABELS: Record<NearbyGuideSection, string> = {
+  "Nearby Essentials": "Yakındaki Temel İhtiyaçlar",
+  "Tourist Attractions": "Turistik Yerler",
+}
+
 const ICON_OPTIONS: Array<{ value: NearbyGuideIconKey; label: string }> = [
-  { value: "pill", label: "Pharmacy" },
+  { value: "pill", label: "Eczane" },
   { value: "basket", label: "Market" },
-  { value: "bus", label: "Bus Stop" },
-  { value: "taxi", label: "Taxi Stand" },
+  { value: "bus", label: "Otobüs Durağı" },
+  { value: "taxi", label: "Taksi Durağı" },
   { value: "badge", label: "ATM" },
-  { value: "alert", label: "Health Center" },
-  { value: "tree", label: "Beach / Park" },
-  { value: "map", label: "Map Pin" },
-  { value: "landmark", label: "Landmark" },
+  { value: "alert", label: "Sağlık Merkezi" },
+  { value: "tree", label: "Plaj / Park" },
+  { value: "map", label: "Harita İşareti" },
+  { value: "landmark", label: "Tarihi / Turistik Nokta" },
 ]
 
 function createEmptyItem(section: NearbyGuideSection = "Nearby Essentials", orderIndex = 0): NearbyGuideForm {
@@ -90,9 +95,9 @@ function SectionCard({
       <CardHeader className="space-y-2 pb-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <CardTitle className="text-lg">{title}</CardTitle>
+            <CardTitle className="text-lg">{SECTION_LABELS[title]}</CardTitle>
             <CardDescription className="mt-1 text-xs">
-              Update the items that appear on the guest-facing page.
+              Misafir sayfasında görünen noktaları güncelleyin.
             </CardDescription>
           </div>
           <Badge variant="secondary" className="rounded-full px-3 py-1">
@@ -117,7 +122,7 @@ function SectionCard({
                       <p className="mt-1 text-xs text-muted-foreground">{item.distance}</p>
                     </div>
                   </div>
-                  <Badge variant="outline" className="shrink-0 rounded-full">{item.section === "Nearby Essentials" ? "Essentials" : "Attraction"}</Badge>
+                  <Badge variant="outline" className="shrink-0 rounded-full">{item.section === "Nearby Essentials" ? "Temel İhtiyaç" : "Turistik Yer"}</Badge>
                 </div>
 
                 <div className="space-y-2 text-xs text-muted-foreground">
@@ -134,7 +139,7 @@ function SectionCard({
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <Button variant="ghost" size="sm" className="gap-2 px-2" onClick={() => onEdit(item)}>
                     <Pencil className="size-3.5" />
-                    Edit
+                    Düzenle
                   </Button>
                   <Button
                     variant="ghost"
@@ -143,7 +148,7 @@ function SectionCard({
                     onClick={() => onDelete(item.id)}
                   >
                     <Trash2 className="size-3.5" />
-                    Delete
+                    Sil
                   </Button>
                 </div>
               </CardContent>
@@ -201,16 +206,16 @@ export default function NearbyGuideClient({ initialItems }: { initialItems: Near
       if (editingId) {
         await updateNearbyGuideItem(editingId, payload)
         setItems((prev) => prev.map((item) => (item.id === editingId ? payload : item)))
-        toast.success(`${payload.name} updated`)
+        toast.success(`${payload.name} güncellendi`)
       } else {
         await createNearbyGuideItem(payload)
         setItems((prev) => [...prev, payload])
-        toast.success(`${payload.name} created`)
+        toast.success(`${payload.name} eklendi`)
       }
 
       setDialogOpen(false)
     } catch {
-      toast.error('Failed to save item')
+      toast.error('Öğe kaydedilemedi')
     }
   }
 
@@ -220,10 +225,10 @@ export default function NearbyGuideClient({ initialItems }: { initialItems: Near
       await deleteNearbyGuideItem(id)
       setItems((prev) => prev.filter((item) => item.id !== id))
       if (target) {
-        toast.success(`${target.name} removed`)
+        toast.success(`${target.name} silindi`)
       }
     } catch {
-      toast.error('Failed to delete item')
+      toast.error('Öğe silinemedi')
     }
   }
 
@@ -233,19 +238,19 @@ export default function NearbyGuideClient({ initialItems }: { initialItems: Near
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-2">
             <Badge variant="secondary" className="w-fit rounded-full px-3 py-1">
-              Content Management
+              İçerik Yönetimi
             </Badge>
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight">Nearby Guide</h1>
+              <h1 className="text-2xl font-semibold tracking-tight">Yakın Çevre Rehberi</h1>
               <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                Manage nearby essentials and tourist attractions from one place.
+                Yakındaki temel ihtiyaç noktalarını ve turistik yerleri tek yerden yönetin.
               </p>
             </div>
           </div>
 
           <Button className="rounded-full" onClick={() => openCreate("Nearby Essentials")}>
             <Plus className="mr-2 h-4 w-4" />
-            Add Item
+            Yeni Nokta Ekle
           </Button>
         </div>
 
@@ -254,10 +259,10 @@ export default function NearbyGuideClient({ initialItems }: { initialItems: Near
       <Tabs defaultValue="essentials" className="w-full">
         <TabsList className="grid w-full grid-cols-2 rounded-full p-1">
           <TabsTrigger value="essentials" className="rounded-full">
-            Nearby Essentials
+            Yakındaki Temel İhtiyaçlar
           </TabsTrigger>
           <TabsTrigger value="attractions" className="rounded-full">
-            Tourist Attractions
+            Turistik Yerler
           </TabsTrigger>
         </TabsList>
 
@@ -273,16 +278,16 @@ export default function NearbyGuideClient({ initialItems }: { initialItems: Near
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>{editingId ? "Edit Nearby Item" : "Add Nearby Item"}</DialogTitle>
+            <DialogTitle>{editingId ? "Noktayı Düzenle" : "Yeni Nokta Ekle"}</DialogTitle>
           </DialogHeader>
 
           <div className="grid gap-4 py-2 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2">
-              <Label>Name</Label>
+              <Label>Ad</Label>
               <Input value={form.name} onChange={(e) => setField("name", e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label>Section</Label>
+              <Label>Bölüm</Label>
               <Select value={form.section} onValueChange={(value) => setField("section", value as NearbyGuideSection)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -290,14 +295,14 @@ export default function NearbyGuideClient({ initialItems }: { initialItems: Near
                 <SelectContent>
                   {SECTION_OPTIONS.map((option) => (
                     <SelectItem key={option} value={option}>
-                      {option}
+                      {SECTION_LABELS[option]}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Icon</Label>
+              <Label>İkon</Label>
               <Select value={form.iconKey} onValueChange={(value) => setField("iconKey", value as NearbyGuideIconKey)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -312,33 +317,33 @@ export default function NearbyGuideClient({ initialItems }: { initialItems: Near
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Distance</Label>
+              <Label>Mesafe</Label>
               <Input value={form.distance} onChange={(e) => setField("distance", e.target.value)} placeholder="280 m" />
             </div>
             <div className="space-y-2">
-              <Label>ETA</Label>
-              <Input value={form.eta} onChange={(e) => setField("eta", e.target.value)} placeholder="4 min walk" />
+              <Label>Ulaşım Süresi</Label>
+              <Input value={form.eta} onChange={(e) => setField("eta", e.target.value)} placeholder="4 dk yürüyüş" />
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label>Note</Label>
+              <Label>Not</Label>
               <Textarea value={form.note} onChange={(e) => setField("note", e.target.value)} rows={2} />
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label>Map Query</Label>
+              <Label>Harita Sorgusu</Label>
               <Input value={form.mapQuery} onChange={(e) => setField("mapQuery", e.target.value)} />
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label>Phone</Label>
-              <Input value={form.phone ?? ""} onChange={(e) => setField("phone", e.target.value)} placeholder="Optional" />
+              <Label>Telefon</Label>
+              <Input value={form.phone ?? ""} onChange={(e) => setField("phone", e.target.value)} placeholder="İsteğe bağlı" />
             </div>
           </div>
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
-              Cancel
+              İptal
             </Button>
             <Button onClick={handleSave} disabled={!form.name.trim()}>
-              {editingId ? "Save Changes" : "Create Item"}
+              {editingId ? "Değişiklikleri Kaydet" : "Ekle"}
             </Button>
           </DialogFooter>
         </DialogContent>

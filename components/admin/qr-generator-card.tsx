@@ -18,16 +18,16 @@ import {
 import { sanitizeQrSource } from '@/lib/analytics'
 
 const TARGET_PAGES = [
-  { value: '/', label: 'Home (Auto-language)' },
-  { value: '/restaurants', label: 'Restaurants' },
-  { value: '/bars', label: 'Bars' },
-  { value: '/room-service', label: 'Room Service' },
+  { value: '/', label: 'Ana Sayfa (Otomatik Dil)' },
+  { value: '/restaurants', label: 'Restoranlar' },
+  { value: '/bars', label: 'Barlar' },
+  { value: '/room-service', label: 'Oda Servisi' },
   { value: '/spa', label: 'Spa' },
   { value: '/wellness', label: 'Wellness' },
-  { value: '/events', label: 'Events' },
-  { value: '/beach-pools', label: 'Beach & Pools' },
-  { value: '/feedback', label: 'Feedback & Support' },
-  { value: '/hotel-info', label: 'Hotel Info' },
+  { value: '/events', label: 'Etkinlikler' },
+  { value: '/beach-pools', label: 'Plaj ve Havuzlar' },
+  { value: '/feedback', label: 'Geri Bildirim ve Destek' },
+  { value: '/hotel-info', label: 'Otel Bilgileri' },
 ] as const
 
 const subscribeNoop = () => () => {}
@@ -38,7 +38,7 @@ export function QrGeneratorCard() {
     () => window.location.origin,
     () => 'https://dosinia.hotel'
   )
-  const [locationName, setLocationName] = useState('Pool Bar')
+  const [locationName, setLocationName] = useState('Havuz Bar')
   const [targetPath, setTargetPath] = useState<string>('/')
   const [customOrigin, setCustomOrigin] = useState<string | null>(null)
   const [rendered, setRendered] = useState<{ url: string; svg: string }>({ url: '', svg: '' })
@@ -77,9 +77,9 @@ export function QrGeneratorCard() {
   async function handleCopyUrl() {
     try {
       await navigator.clipboard.writeText(targetUrl)
-      toast.success('QR URL copied')
+      toast.success('QR bağlantısı kopyalandı')
     } catch {
-      toast.error('Could not copy URL')
+      toast.error('Bağlantı kopyalanamadı')
     }
   }
 
@@ -94,7 +94,7 @@ export function QrGeneratorCard() {
     a.click()
     a.remove()
     URL.revokeObjectURL(url)
-    toast.success(`Downloaded qr-${slug}.svg`)
+    toast.success(`qr-${slug}.svg indirildi`)
   }
 
   async function handleDownloadPng() {
@@ -110,9 +110,9 @@ export function QrGeneratorCard() {
       document.body.appendChild(a)
       a.click()
       a.remove()
-      toast.success(`Downloaded qr-${slug}.png (1024px)`)
+      toast.success(`qr-${slug}.png (1024px) indirildi`)
     } catch {
-      toast.error('Failed to generate PNG')
+      toast.error('PNG oluşturulamadı')
     }
   }
 
@@ -121,30 +121,30 @@ export function QrGeneratorCard() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <QrCode className="h-4 w-4" />
-          Print-Ready QR Code Generator
+          Baskıya Hazır QR Kod Üretici
         </CardTitle>
         <CardDescription>
-          Create tagged QR codes for rooms, bars, lobby or tables — scans automatically appear in QR Analytics above.
+          Odalar, barlar, lobi veya masalar için etiketli QR kodları oluşturun; taramalar yukarıdaki QR Analitiği bölümünde otomatik olarak görünür.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-6 md:grid-cols-[1fr_240px]">
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="qr-location">Placement / Location Name</Label>
+              <Label htmlFor="qr-location">Konum / Yerleşim Adı</Label>
               <Input
                 id="qr-location"
                 value={locationName}
                 onChange={(e) => setLocationName(e.target.value)}
-                placeholder="e.g. Pool Bar, Lobby, Room 304"
+                placeholder="örn. Havuz Bar, Lobi, Oda 304"
                 maxLength={50}
               />
               <p className="text-xs text-muted-foreground">
-                Tracked tag: <span className="font-mono">src:{slug}</span>
+                İzleme etiketi: <span className="font-mono">src:{slug}</span>
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="qr-target">Target Guest Page</Label>
+              <Label htmlFor="qr-target">Hedef Misafir Sayfası</Label>
               <Select value={targetPath} onValueChange={setTargetPath}>
                 <SelectTrigger id="qr-target">
                   <SelectValue />
@@ -161,24 +161,24 @@ export function QrGeneratorCard() {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="qr-origin">Hotel Base URL</Label>
+            <Label htmlFor="qr-origin">Otel Alan Adı (URL)</Label>
             <Input
               id="qr-origin"
               value={origin}
               onChange={(e) => setCustomOrigin(e.target.value)}
-              placeholder="https://your-hotel-domain.com"
+              placeholder="https://otel-alan-adiniz.com"
             />
           </div>
 
           <div className="rounded-lg border bg-muted/40 p-3 space-y-2">
             <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              Generated URL
+              Oluşturulan Bağlantı
             </p>
             <div className="flex items-center gap-2">
               <code className="flex-1 truncate text-xs font-mono">{targetUrl}</code>
               <Button type="button" variant="outline" size="sm" onClick={handleCopyUrl}>
                 <Copy className="h-3.5 w-3.5 mr-1.5" />
-                Copy
+                Kopyala
               </Button>
             </div>
           </div>
@@ -186,11 +186,11 @@ export function QrGeneratorCard() {
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" onClick={handleDownloadSvg} disabled={!svgMarkup}>
               <Download className="h-3.5 w-3.5 mr-1.5" />
-              Download SVG (Print)
+              SVG İndir (Baskı)
             </Button>
             <Button type="button" variant="outline" size="sm" onClick={handleDownloadPng} disabled={!svgMarkup}>
               <Download className="h-3.5 w-3.5 mr-1.5" />
-              Download PNG (1024px)
+              PNG İndir (1024px)
             </Button>
           </div>
         </div>
@@ -203,7 +203,7 @@ export function QrGeneratorCard() {
             />
           ) : (
             <div className="flex h-48 w-48 items-center justify-center text-xs text-muted-foreground">
-              Generating…
+              Oluşturuluyor…
             </div>
           )}
           <span className="mt-2 text-xs font-semibold tracking-tight text-slate-700">

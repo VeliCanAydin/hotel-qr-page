@@ -37,13 +37,13 @@ function normalizeInput(input: ReservationInput) {
 
 function validateInput(data: ReturnType<typeof normalizeInput>) {
   if (!data.roomNumber || !data.surname || !data.guestName) {
-    throw new Error('Room number, surname and guest name are required')
+    throw new Error('Oda numarası, soyad ve misafir adı zorunludur')
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data.checkIn) || !/^\d{4}-\d{2}-\d{2}$/.test(data.checkOut)) {
-    throw new Error('Check-in and check-out dates are required')
+    throw new Error('Giriş ve çıkış tarihleri zorunludur')
   }
   if (data.checkOut <= data.checkIn) {
-    throw new Error('Check-out must be after check-in')
+    throw new Error('Çıkış tarihi giriş tarihinden sonra olmalıdır')
   }
 }
 
@@ -58,7 +58,7 @@ async function generateReservationCode(): Promise<string> {
       .limit(1)
     if (!existing) return code
   }
-  throw new Error('Could not generate a unique reservation code')
+  throw new Error('Benzersiz rezervasyon kodu oluşturulamadı')
 }
 
 export async function createReservation(input: ReservationInput): Promise<Reservation> {
@@ -86,7 +86,7 @@ export async function updateReservation(id: number, input: ReservationInput): Pr
     .set(data)
     .where(eq(reservations.id, id))
     .returning()
-  if (!updated) throw new Error('Reservation not found')
+  if (!updated) throw new Error('Rezervasyon bulunamadı')
 
   revalidatePath(RESERVATIONS_PAGE)
   return updated
@@ -103,7 +103,7 @@ export async function updateReservationStatus(
     .set({ status })
     .where(eq(reservations.id, id))
     .returning()
-  if (!updated) throw new Error('Reservation not found')
+  if (!updated) throw new Error('Rezervasyon bulunamadı')
 
   if (status === 'checked-in') {
     after(() =>

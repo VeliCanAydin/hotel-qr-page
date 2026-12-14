@@ -34,16 +34,16 @@ import {
 type StatusFilter = "all" | "confirmed" | "checked-in" | "checked-out"
 
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
-  { value: "all",         label: "All"         },
-  { value: "confirmed",   label: "Confirmed"   },
-  { value: "checked-in",  label: "Checked In"  },
-  { value: "checked-out", label: "Checked Out" },
+  { value: "all",         label: "Tümü"        },
+  { value: "confirmed",   label: "Onaylandı"   },
+  { value: "checked-in",  label: "Giriş Yaptı" },
+  { value: "checked-out", label: "Çıkış Yaptı" },
 ]
 
 const STATUS_LABEL: Record<string, string> = {
-  confirmed:    "Confirmed",
-  "checked-in": "Checked In",
-  "checked-out":"Checked Out",
+  confirmed:    "Onaylandı",
+  "checked-in": "Giriş Yaptı",
+  "checked-out":"Çıkış Yaptı",
 }
 
 const STATUS_STYLE: Record<string, string> = {
@@ -53,19 +53,27 @@ const STATUS_STYLE: Record<string, string> = {
 }
 
 const ROOM_TYPES = [
-  { value: "standard", label: "Standard" },
+  { value: "standard", label: "Standart" },
   { value: "deluxe",   label: "Deluxe"   },
-  { value: "suite",    label: "Suite"    },
+  { value: "suite",    label: "Süit"     },
   { value: "villa",    label: "Villa"    },
 ]
 
+const ROOM_TYPE_LABEL: Record<string, string> = Object.fromEntries(
+  ROOM_TYPES.map((t) => [t.value, t.label])
+)
+
 const BOARD_TYPES = [
-  { value: "room-only",     label: "Room Only"       },
-  { value: "bed-breakfast", label: "Bed & Breakfast" },
-  { value: "half-board",    label: "Half Board"      },
-  { value: "full-board",    label: "Full Board"      },
-  { value: "all-inclusive", label: "All Inclusive"   },
+  { value: "room-only",     label: "Sadece Oda"     },
+  { value: "bed-breakfast", label: "Oda Kahvaltı"   },
+  { value: "half-board",    label: "Yarım Pansiyon" },
+  { value: "full-board",    label: "Tam Pansiyon"   },
+  { value: "all-inclusive", label: "Her Şey Dahil"  },
 ]
+
+const BOARD_TYPE_LABEL: Record<string, string> = Object.fromEntries(
+  BOARD_TYPES.map((t) => [t.value, t.label])
+)
 
 const EMPTY_FORM: ReservationInput = {
   roomNumber: "",
@@ -87,7 +95,7 @@ const EMPTY_FORM: ReservationInput = {
 
 function formatDate(dateStr: string): string {
   const [y, m, d] = dateStr.split("-")
-  return `${d}/${m}/${y}`
+  return `${d}.${m}.${y}`
 }
 
 export default function GuestsListClient({
@@ -165,15 +173,15 @@ export default function GuestsListClient({
 
   async function handleSave() {
     if (!form.guestName.trim() || !form.surname.trim() || !form.roomNumber.trim()) {
-      toast.error("Guest name, surname and room number are required")
+      toast.error("Misafir adı, soyadı ve oda numarası zorunludur")
       return
     }
     if (!form.checkIn || !form.checkOut) {
-      toast.error("Check-in and check-out dates are required")
+      toast.error("Giriş ve çıkış tarihleri zorunludur")
       return
     }
     if (form.checkOut <= form.checkIn) {
-      toast.error("Check-out must be after check-in")
+      toast.error("Çıkış tarihi giriş tarihinden sonra olmalıdır")
       return
     }
 
@@ -183,9 +191,9 @@ export default function GuestsListClient({
       : createReservation(form)
 
     toast.promise(promise, {
-      loading: "Saving...",
-      success: editingId ? "Reservation updated" : "Reservation created",
-      error: (err) => (err instanceof Error ? err.message : "Failed to save"),
+      loading: "Kaydediliyor...",
+      success: editingId ? "Rezervasyon güncellendi" : "Rezervasyon oluşturuldu",
+      error: (err) => (err instanceof Error ? err.message : "Kaydedilemedi"),
     })
 
     try {
@@ -206,9 +214,9 @@ export default function GuestsListClient({
   async function handleStatusChange(reservation: Reservation, status: ReservationStatus) {
     const promise = updateReservationStatus(reservation.id, status)
     toast.promise(promise, {
-      loading: "Updating...",
-      success: `Room ${reservation.roomNumber} — ${STATUS_LABEL[status]}`,
-      error: "Failed to update status",
+      loading: "Güncelleniyor...",
+      success: `Oda ${reservation.roomNumber} — ${STATUS_LABEL[status]}`,
+      error: "Durum güncellenemedi",
     })
     try {
       const updated = await promise
@@ -240,9 +248,9 @@ export default function GuestsListClient({
     setDetailGuest(null)
     setReservationList((prev) => prev.filter((r) => r.id !== target.id))
     toast.promise(deleteReservation(target.id), {
-      loading: "Deleting...",
-      success: `Reservation ${target.reservationCode} deleted`,
-      error: "Failed to delete",
+      loading: "Siliniyor...",
+      success: `${target.reservationCode} numaralı rezervasyon silindi`,
+      error: "Silinemedi",
     })
   }
 
@@ -250,14 +258,14 @@ export default function GuestsListClient({
     <div className="flex flex-col gap-6 p-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Guest List</h1>
+          <h1 className="text-2xl font-semibold">Misafir Listesi</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            All reservations — current and upcoming stays
+            Tüm rezervasyonlar — mevcut ve yaklaşan konaklamalar
           </p>
         </div>
         <Button onClick={openCreate} size="sm">
           <Plus className="h-4 w-4 mr-1" />
-          Add Reservation
+          Rezervasyon Ekle
         </Button>
       </div>
 
@@ -278,7 +286,7 @@ export default function GuestsListClient({
         <div className="relative">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Guest, room number, reservation code…"
+            placeholder="Misafir, oda numarası, rezervasyon kodu…"
             className="pl-8 w-full sm:w-64"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -290,22 +298,22 @@ export default function GuestsListClient({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-20">Room</TableHead>
-              <TableHead>Guest</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Check-in</TableHead>
-              <TableHead>Check-out</TableHead>
-              <TableHead className="hidden md:table-cell">Code</TableHead>
-              <TableHead className="hidden md:table-cell">Room / Board</TableHead>
-              <TableHead className="hidden md:table-cell">Guests</TableHead>
-              <TableHead className="w-24 text-center">Actions</TableHead>
+              <TableHead className="w-20">Oda</TableHead>
+              <TableHead>Misafir</TableHead>
+              <TableHead>Durum</TableHead>
+              <TableHead>Giriş</TableHead>
+              <TableHead>Çıkış</TableHead>
+              <TableHead className="hidden md:table-cell">Kod</TableHead>
+              <TableHead className="hidden md:table-cell">Oda / Pansiyon</TableHead>
+              <TableHead className="hidden md:table-cell">Kişi</TableHead>
+              <TableHead className="w-24 text-center">İşlemler</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
-                  No guests found.
+                  Misafir bulunamadı.
                 </TableCell>
               </TableRow>
             ) : (
@@ -329,13 +337,13 @@ export default function GuestsListClient({
                     </span>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
-                    <div className="text-sm capitalize">{r.roomType}</div>
-                    <div className="text-xs text-muted-foreground capitalize">
-                      {r.boardType.replace(/-/g, " ")}
+                    <div className="text-sm">{ROOM_TYPE_LABEL[r.roomType] ?? r.roomType}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {BOARD_TYPE_LABEL[r.boardType] ?? r.boardType.replace(/-/g, " ")}
                     </div>
                   </TableCell>
                   <TableCell className="hidden md:table-cell text-sm tabular-nums">
-                    {r.adults}A{r.children > 0 ? ` · ${r.children}C` : ""}
+                    {r.adults}Y{r.children > 0 ? ` · ${r.children}Ç` : ""}
                   </TableCell>
                   <TableCell className="text-center">
                     <div className="flex items-center justify-center gap-0.5">
@@ -344,7 +352,7 @@ export default function GuestsListClient({
                         size="icon"
                         className="h-7 w-7"
                         onClick={() => setDetailGuest(r)}
-                        aria-label="View details"
+                        aria-label="Detayları görüntüle"
                       >
                         <FileText className="h-4 w-4" />
                       </Button>
@@ -353,7 +361,7 @@ export default function GuestsListClient({
                         size="icon"
                         className="h-7 w-7"
                         onClick={() => openEdit(r)}
-                        aria-label="Edit reservation"
+                        aria-label="Rezervasyonu düzenle"
                       >
                         <Pencil className="h-4 w-4" />
                       </Button>
@@ -372,7 +380,7 @@ export default function GuestsListClient({
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>
-                Room {detailGuest.roomNumber} — {detailGuest.guestName}
+                Oda {detailGuest.roomNumber} — {detailGuest.guestName}
               </DialogTitle>
               <DialogDescription>
                 {detailGuest.reservationCode} &middot;{" "}
@@ -383,7 +391,7 @@ export default function GuestsListClient({
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">Status</span>
+                  <span className="text-sm text-muted-foreground">Durum</span>
                   <Badge
                     variant="outline"
                     className={cn(STATUS_STYLE[detailGuest.status] ?? "")}
@@ -395,7 +403,7 @@ export default function GuestsListClient({
                   {detailGuest.status === "confirmed" && (
                     <Button size="sm" onClick={() => handleStatusChange(detailGuest, "checked-in")}>
                       <LogIn className="h-4 w-4 mr-1" />
-                      Check In
+                      Giriş Yap
                     </Button>
                   )}
                   {detailGuest.status === "checked-in" && (
@@ -405,7 +413,7 @@ export default function GuestsListClient({
                       onClick={() => handleCheckOut(detailGuest)}
                     >
                       <LogOut className="h-4 w-4 mr-1" />
-                      Check Out
+                      Çıkış Yap
                     </Button>
                   )}
                 </div>
@@ -415,16 +423,16 @@ export default function GuestsListClient({
 
               <div>
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                  Room Details
+                  Oda Detayları
                 </p>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
-                  <dt className="text-muted-foreground">Type</dt>
-                  <dd className="capitalize">{detailGuest.roomType}</dd>
-                  <dt className="text-muted-foreground">Floor</dt>
-                  <dd>Floor {detailGuest.floor}</dd>
-                  <dt className="text-muted-foreground">View</dt>
+                  <dt className="text-muted-foreground">Tip</dt>
+                  <dd>{ROOM_TYPE_LABEL[detailGuest.roomType] ?? detailGuest.roomType}</dd>
+                  <dt className="text-muted-foreground">Kat</dt>
+                  <dd>{detailGuest.floor}. Kat</dd>
+                  <dt className="text-muted-foreground">Manzara</dt>
                   <dd>{detailGuest.view}</dd>
-                  <dt className="text-muted-foreground">Bed</dt>
+                  <dt className="text-muted-foreground">Yatak</dt>
                   <dd>{detailGuest.bedType}</dd>
                 </dl>
               </div>
@@ -433,14 +441,14 @@ export default function GuestsListClient({
 
               <div>
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                  Stay
+                  Konaklama
                 </p>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
-                  <dt className="text-muted-foreground">Board</dt>
-                  <dd className="capitalize">{detailGuest.boardType.replace(/-/g, " ")}</dd>
-                  <dt className="text-muted-foreground">Adults</dt>
+                  <dt className="text-muted-foreground">Pansiyon</dt>
+                  <dd>{BOARD_TYPE_LABEL[detailGuest.boardType] ?? detailGuest.boardType.replace(/-/g, " ")}</dd>
+                  <dt className="text-muted-foreground">Yetişkin</dt>
                   <dd>{detailGuest.adults}</dd>
-                  <dt className="text-muted-foreground">Children</dt>
+                  <dt className="text-muted-foreground">Çocuk</dt>
                   <dd>{detailGuest.children}</dd>
                 </dl>
               </div>
@@ -449,10 +457,10 @@ export default function GuestsListClient({
 
               <div>
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                  Contact
+                  İletişim
                 </p>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
-                  <dt className="text-muted-foreground">Email</dt>
+                  <dt className="text-muted-foreground">E-posta</dt>
                   <dd>
                     <a
                       href={`mailto:${detailGuest.email}`}
@@ -461,7 +469,7 @@ export default function GuestsListClient({
                       {detailGuest.email}
                     </a>
                   </dd>
-                  <dt className="text-muted-foreground">Phone</dt>
+                  <dt className="text-muted-foreground">Telefon</dt>
                   <dd>{detailGuest.phone}</dd>
                 </dl>
               </div>
@@ -471,7 +479,7 @@ export default function GuestsListClient({
                   <Separator />
                   <div>
                     <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1.5">
-                      Notes
+                      Notlar
                     </p>
                     <p className="text-sm italic text-muted-foreground">
                       &ldquo;{detailGuest.notes}&rdquo;
@@ -488,15 +496,15 @@ export default function GuestsListClient({
                 onClick={() => setDeleteTarget(detailGuest)}
               >
                 <Trash2 className="h-4 w-4 mr-1" />
-                Delete
+                Sil
               </Button>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => openEdit(detailGuest)}>
                   <Pencil className="h-4 w-4 mr-1" />
-                  Edit
+                  Düzenle
                 </Button>
                 <Button variant="outline" onClick={() => setDetailGuest(null)}>
-                  Close
+                  Kapat
                 </Button>
               </div>
             </DialogFooter>
@@ -508,30 +516,30 @@ export default function GuestsListClient({
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editingId ? "Edit Reservation" : "New Reservation"}</DialogTitle>
+            <DialogTitle>{editingId ? "Rezervasyonu Düzenle" : "Yeni Rezervasyon"}</DialogTitle>
             <DialogDescription>
               {editingId
-                ? "Update the reservation details. The reservation code stays the same."
-                : "The reservation code is generated automatically. Guests log in with room number + surname."}
+                ? "Rezervasyon bilgilerini güncelleyin. Rezervasyon kodu değişmez."
+                : "Rezervasyon kodu otomatik olarak oluşturulur. Misafirler oda numarası ve soyad ile giriş yapar."}
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
-                <Label htmlFor="guestName">Guest name</Label>
+                <Label htmlFor="guestName">Misafir adı</Label>
                 <Input
                   id="guestName"
-                  placeholder="Mr. & Mrs. Johnson"
+                  placeholder="Ahmet & Ayşe Yılmaz"
                   value={form.guestName}
                   onChange={(e) => setField("guestName", e.target.value)}
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="surname">Surname (login)</Label>
+                <Label htmlFor="surname">Soyad (giriş için)</Label>
                 <Input
                   id="surname"
-                  placeholder="johnson"
+                  placeholder="yilmaz"
                   value={form.surname}
                   onChange={(e) => setField("surname", e.target.value)}
                 />
@@ -540,7 +548,7 @@ export default function GuestsListClient({
 
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="grid gap-2">
-                <Label htmlFor="roomNumber">Room number</Label>
+                <Label htmlFor="roomNumber">Oda numarası</Label>
                 <Input
                   id="roomNumber"
                   placeholder="204"
@@ -549,7 +557,7 @@ export default function GuestsListClient({
                 />
               </div>
               <div className="grid gap-2">
-                <Label>Room type</Label>
+                <Label>Oda tipi</Label>
                 <Select value={form.roomType} onValueChange={(v) => setField("roomType", v)}>
                   <SelectTrigger>
                     <SelectValue />
@@ -562,7 +570,7 @@ export default function GuestsListClient({
                 </Select>
               </div>
               <div className="grid gap-2">
-                <Label>Board</Label>
+                <Label>Pansiyon</Label>
                 <Select value={form.boardType} onValueChange={(v) => setField("boardType", v)}>
                   <SelectTrigger>
                     <SelectValue />
@@ -578,7 +586,7 @@ export default function GuestsListClient({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
-                <Label htmlFor="checkIn">Check-in</Label>
+                <Label htmlFor="checkIn">Giriş tarihi</Label>
                 <Input
                   id="checkIn"
                   type="date"
@@ -587,7 +595,7 @@ export default function GuestsListClient({
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="checkOut">Check-out</Label>
+                <Label htmlFor="checkOut">Çıkış tarihi</Label>
                 <Input
                   id="checkOut"
                   type="date"
@@ -599,7 +607,7 @@ export default function GuestsListClient({
 
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="grid gap-2">
-                <Label htmlFor="adults">Adults</Label>
+                <Label htmlFor="adults">Yetişkin</Label>
                 <Input
                   id="adults"
                   type="number"
@@ -610,7 +618,7 @@ export default function GuestsListClient({
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="children">Children</Label>
+                <Label htmlFor="children">Çocuk</Label>
                 <Input
                   id="children"
                   type="number"
@@ -621,7 +629,7 @@ export default function GuestsListClient({
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="floor">Floor</Label>
+                <Label htmlFor="floor">Kat</Label>
                 <Input
                   id="floor"
                   type="number"
@@ -634,19 +642,19 @@ export default function GuestsListClient({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
-                <Label htmlFor="view">View</Label>
+                <Label htmlFor="view">Manzara</Label>
                 <Input
                   id="view"
-                  placeholder="Sea View"
+                  placeholder="Deniz Manzaralı"
                   value={form.view}
                   onChange={(e) => setField("view", e.target.value)}
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="bedType">Bed</Label>
+                <Label htmlFor="bedType">Yatak tipi</Label>
                 <Input
                   id="bedType"
-                  placeholder="King"
+                  placeholder="King Yatak"
                   value={form.bedType}
                   onChange={(e) => setField("bedType", e.target.value)}
                 />
@@ -655,17 +663,17 @@ export default function GuestsListClient({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">E-posta</Label>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="guest@example.com"
+                  placeholder="misafir@ornek.com"
                   value={form.email}
                   onChange={(e) => setField("email", e.target.value)}
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="phone">Phone</Label>
+                <Label htmlFor="phone">Telefon</Label>
                 <Input
                   id="phone"
                   placeholder="+90 555 000 00 00"
@@ -676,10 +684,10 @@ export default function GuestsListClient({
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="notes">Notes</Label>
+              <Label htmlFor="notes">Notlar</Label>
               <Textarea
                 id="notes"
-                placeholder="Special requests, allergies…"
+                placeholder="Özel istekler, alerjiler…"
                 rows={2}
                 value={form.notes}
                 onChange={(e) => setField("notes", e.target.value)}
@@ -689,10 +697,10 @@ export default function GuestsListClient({
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setFormOpen(false)}>
-              Cancel
+              İptal
             </Button>
             <Button onClick={handleSave} disabled={isSaving}>
-              {isSaving ? "Saving..." : editingId ? "Save Changes" : "Create Reservation"}
+              {isSaving ? "Kaydediliyor..." : editingId ? "Değişiklikleri Kaydet" : "Rezervasyon Oluştur"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -703,18 +711,18 @@ export default function GuestsListClient({
         {checkoutWarning && (
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Open Room Service Orders</DialogTitle>
+              <DialogTitle>Açık Oda Servisi Siparişleri</DialogTitle>
               <DialogDescription>
-                Room {checkoutWarning.reservation.roomNumber} (
-                {checkoutWarning.reservation.guestName}) still has{" "}
-                {checkoutWarning.openOrders} open room service{" "}
-                {checkoutWarning.openOrders === 1 ? "order" : "orders"}. Checking out ends the
-                guest&apos;s portal access, so they won&apos;t be able to track or cancel them.
+                Oda {checkoutWarning.reservation.roomNumber} (
+                {checkoutWarning.reservation.guestName}) için hâlâ{" "}
+                {checkoutWarning.openOrders} açık oda servisi siparişi bulunuyor. Çıkış
+                yapıldığında misafirin portal erişimi sona ereceğinden siparişleri takip
+                edemez veya iptal edemez.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button variant="outline" onClick={() => setCheckoutWarning(null)}>
-                Cancel
+                İptal
               </Button>
               <Button
                 onClick={() => {
@@ -724,7 +732,7 @@ export default function GuestsListClient({
                 }}
               >
                 <LogOut className="h-4 w-4 mr-1" />
-                Check Out Anyway
+                Yine de Çıkış Yap
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -736,20 +744,20 @@ export default function GuestsListClient({
         {deleteTarget && (
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Delete Reservation</DialogTitle>
+              <DialogTitle>Rezervasyonu Sil</DialogTitle>
               <DialogDescription>
-                Delete reservation {deleteTarget.reservationCode} for Room{" "}
-                {deleteTarget.roomNumber} ({deleteTarget.guestName})? The guest will no longer
-                be able to log in to the portal. This action cannot be undone.
+                Oda {deleteTarget.roomNumber} ({deleteTarget.guestName}) için{" "}
+                {deleteTarget.reservationCode} numaralı rezervasyonu silmek istiyor musunuz?
+                Misafir artık portala giriş yapamayacaktır. Bu işlem geri alınamaz.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button variant="outline" onClick={() => setDeleteTarget(null)}>
-                Cancel
+                İptal
               </Button>
               <Button variant="destructive" onClick={handleDelete}>
                 <Trash2 className="h-4 w-4 mr-1" />
-                Delete
+                Sil
               </Button>
             </DialogFooter>
           </DialogContent>
