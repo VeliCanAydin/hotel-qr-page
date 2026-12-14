@@ -1,4 +1,4 @@
-import { getSpaServices } from '@/lib/actions/spa-services'
+import { getSpaServices } from '@/lib/queries/admin-content'
 import SpaClient from './spa-client'
 
 

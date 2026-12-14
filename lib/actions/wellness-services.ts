@@ -2,7 +2,7 @@
 
 import { db } from '@/lib/db'
 import { wellnessServices } from '@/lib/db/schema'
-import { eq, asc } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { updateTag } from 'next/cache'
 import { requireAdmin } from '@/lib/auth'
 import { CONTENT_TAGS } from '@/lib/cache-tags'
@@ -19,10 +19,6 @@ export type WellnessServiceInput = {
   isPaid: boolean
   requiresReservation: boolean
   orderIndex: number
-}
-
-export async function getWellnessServices() {
-  return db.select().from(wellnessServices).orderBy(asc(wellnessServices.orderIndex))
 }
 
 export async function createWellnessService(data: WellnessServiceInput) {

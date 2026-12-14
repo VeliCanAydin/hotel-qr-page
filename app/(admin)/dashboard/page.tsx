@@ -1,14 +1,12 @@
 import { cookies } from "next/headers"
 import Link from "next/link"
-import { ne } from "drizzle-orm"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
-import { db } from "@/lib/db"
-import { events, kidsActivities, menuItems, roomServiceItems } from "@/lib/db/schema"
 import { verifyToken } from "@/lib/auth"
 import { getAllowedPageHrefs } from "@/lib/page-access"
+import { getDashboardStats } from "@/lib/queries/admin-operations"
 import {
   HandPlatter,
   Utensils,
@@ -75,12 +73,7 @@ export default async function DashboardPage() {
     : new Set<string>()
 
   // Live counts — every stat card reads the same tables the admin pages edit.
-  const [roomServiceRows, menuItemRows, eventRows, kidsActivityCount] = await Promise.all([
-    db.select({ category: roomServiceItems.category }).from(roomServiceItems),
-    db.select({ id: menuItems.id }).from(menuItems),
-    db.select({ date: events.date }).from(events),
-    db.$count(kidsActivities, ne(kidsActivities.event, "Closed")),
-  ])
+  const { roomServiceRows, menuItemRows, eventRows, kidsActivityCount } = await getDashboardStats()
 
   const foodCount = roomServiceRows.filter((i) => i.category === "food").length
   const beverageCount = roomServiceRows.filter((i) => i.category === "beverages").length

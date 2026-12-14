@@ -1,6 +1,6 @@
 
 import SupportRequestsClient from './support-requests-client'
-import { countGuestSupportRequests, getGuestSupportRequests } from '@/lib/actions/support-requests'
+import { countGuestSupportRequests, getGuestSupportRequests } from '@/lib/queries/admin-operations'
 import type { GuestSupportRequest } from '@/lib/actions/support-requests'
 
 const DEFAULT_LIMIT = 100

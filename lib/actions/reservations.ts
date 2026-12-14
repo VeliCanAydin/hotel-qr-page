@@ -2,55 +2,16 @@
 
 import { db } from '@/lib/db'
 import { reservations, roomServiceOrders } from '@/lib/db/schema'
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
 import { requireAdmin } from '@/lib/auth'
 import { todayISO } from '@/lib/dates'
 import { deletePushSubscriptionsForReservation, sendPushToReservation } from '@/lib/push'
 import { checkInPush } from '@/lib/push-messages'
+import type { Reservation, ReservationInput, ReservationStatus } from '@/lib/types/reservations'
 
-export type Reservation = {
-  id: number
-  reservationCode: string
-  roomNumber: string
-  surname: string
-  guestName: string
-  roomType: string
-  boardType: string
-  status: string
-  checkIn: string
-  checkOut: string
-  adults: number
-  children: number
-  floor: number
-  view: string
-  bedType: string
-  email: string
-  phone: string
-  notes: string
-  createdAt: Date
-}
-
-export type ReservationInput = {
-  roomNumber: string
-  surname: string
-  guestName: string
-  roomType: string
-  boardType: string
-  checkIn: string
-  checkOut: string
-  adults: number
-  children: number
-  floor: number
-  view: string
-  bedType: string
-  email: string
-  phone: string
-  notes: string
-}
-
-export type ReservationStatus = 'confirmed' | 'checked-in' | 'checked-out'
+export type { Reservation, ReservationInput, ReservationStatus }
 
 const RESERVATIONS_PAGE = '/dashboard/guests/list'
 
@@ -98,14 +59,6 @@ async function generateReservationCode(): Promise<string> {
     if (!existing) return code
   }
   throw new Error('Could not generate a unique reservation code')
-}
-
-export async function getReservations(): Promise<Reservation[]> {
-  await requireAdmin(RESERVATIONS_PAGE)
-  return db
-    .select()
-    .from(reservations)
-    .orderBy(desc(reservations.checkIn))
 }
 
 export async function createReservation(input: ReservationInput): Promise<Reservation> {

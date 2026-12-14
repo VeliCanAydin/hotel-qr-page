@@ -1,4 +1,4 @@
-import type { NearbyGuideItem } from '../types/nearby-guide'
+import type { NearbyGuideItem } from '@/lib/types/nearby-guide'
 
 export const nearbyGuideItems: NearbyGuideItem[] = [
   {

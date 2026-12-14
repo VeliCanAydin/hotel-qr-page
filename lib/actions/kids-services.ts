@@ -2,7 +2,7 @@
 
 import { db } from '@/lib/db'
 import { kidsServices, kidsServiceItems, kidsActivities } from '@/lib/db/schema'
-import { eq, asc } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { updateTag } from 'next/cache'
 import { requireAdmin } from '@/lib/auth'
 import { CONTENT_TAGS } from '@/lib/cache-tags'
@@ -67,12 +67,4 @@ export async function deleteKidsServiceItem(id: string) {
   await db.delete(kidsServiceItems).where(eq(kidsServiceItems.id, id))
   await deleteTranslationsFor('kids_service_item', id)
   revalidate()
-}
-
-export async function getKidsServices() {
-  return db.select().from(kidsServices).orderBy(asc(kidsServices.orderIndex))
-}
-
-export async function getKidsServiceItems() {
-  return db.select().from(kidsServiceItems).orderBy(asc(kidsServiceItems.orderIndex))
 }

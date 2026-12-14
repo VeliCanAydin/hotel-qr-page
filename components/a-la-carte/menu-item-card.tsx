@@ -16,7 +16,7 @@ import { useState, useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronRight, Leaf } from "lucide-react";
 import type { MenuItem } from "@/lib/types/menu";
-import { ALLERGENS as STATIC_ALLERGENS } from "@/lib/data/allergens";
+import { ALLERGENS as STATIC_ALLERGENS } from "@/lib/constants/allergens";
 
 interface MenuItemCardProps {
     item: MenuItem;
@@ -100,7 +100,7 @@ export function MenuItemCard({ item, showSeparator = true }: MenuItemCardProps) 
                                     >
                                         <span className="inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-border shrink-0">
                                             <img
-                                                src={meta?.icon ?? '/api/allergen-icons/nuts'}
+                                                src={meta?.icon ?? '/icons/allergens/nuts.png'}
                                                 alt=""
                                                 className="h-full w-full object-contain p-0.5"
                                             />
@@ -182,7 +182,7 @@ export function MenuItemCard({ item, showSeparator = true }: MenuItemCardProps) 
                                             >
                                                 <span className="inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-border">
                                                     <img
-                                                        src={meta?.icon ?? '/api/allergen-icons/nuts'}
+                                                        src={meta?.icon ?? '/icons/allergens/nuts.png'}
                                                         alt=""
                                                         className="h-full w-full object-contain p-0.5"
                                                     />

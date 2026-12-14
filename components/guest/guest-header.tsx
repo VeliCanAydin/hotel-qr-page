@@ -16,7 +16,7 @@ import {
 import { ModeToggle } from '@/components/mode-toggle'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { guestLogout } from '@/lib/actions/guest-auth'
-import type { Reservation } from '@/lib/reservations'
+import type { Reservation } from '@/lib/types/reservations'
 
 export function GuestHeader({ reservation }: { reservation: Reservation }) {
   const router = useRouter()

@@ -2,7 +2,7 @@
 
 import { db } from '@/lib/db'
 import { bars, barMenuItems, barMenuCategories } from '@/lib/db/schema'
-import { eq, asc } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { updateTag } from 'next/cache'
 import { requireAdmin } from '@/lib/auth'
 import { CONTENT_TAGS } from '@/lib/cache-tags'
@@ -25,10 +25,6 @@ export type BarMenuItemInput = {
   priceText: string
   category: string
   orderIndex?: number
-}
-
-export async function getBars() {
-  return db.select().from(bars).orderBy(asc(bars.orderIndex))
 }
 
 export async function createBar(data: BarInput) {

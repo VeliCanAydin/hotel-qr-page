@@ -5,7 +5,7 @@ import ExcelJS from 'exceljs'
 
 import { verifyToken, SESSION_COOKIE } from '@/lib/auth'
 import { isPageAllowedForSession } from '@/lib/page-access'
-import { getGuestFeedbacks } from '@/lib/actions/feedback'
+import { getGuestFeedbacks } from '@/lib/queries/admin-operations'
 
 export async function GET(request: Request) {
   const cookieStore = await cookies()

@@ -1,7 +1,7 @@
 import {
   getNotificationHistory,
   getNotificationRecipients,
-} from '@/lib/actions/admin-notifications'
+} from '@/lib/queries/admin-operations'
 import NotificationsClient from './notifications-client'
 
 export default async function NotificationsPage() {

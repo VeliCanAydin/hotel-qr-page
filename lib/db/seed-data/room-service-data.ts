@@ -1,4 +1,4 @@
-import type { RoomServiceItem } from '../types/room-service'
+import type { RoomServiceItem } from '@/lib/types/room-service'
 
 export const roomServiceItems: RoomServiceItem[] = [
     // Food

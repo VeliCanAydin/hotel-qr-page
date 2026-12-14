@@ -4,9 +4,8 @@ import { setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { Manrope } from 'next/font/google'
 import { routing } from '@/i18n/routing'
-import { ThemeProvider } from '@/components/theme-provider'
 import { CartProvider } from '@/context/cart-context'
-import { HMRBodyUnlocker } from '@/components/hmr-body-unlocker'
+import { RootProviders } from '@/components/root-providers'
 import '../globals.css'
 
 const manrope = Manrope({
@@ -66,15 +65,11 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} suppressHydrationWarning className={manrope.className}>
       <body>
-        <ThemeProvider attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange>
+        <RootProviders>
           <CartProvider>
             <NextIntlClientProvider>{children}</NextIntlClientProvider>
           </CartProvider>
-        </ThemeProvider>
-        <HMRBodyUnlocker />
+        </RootProviders>
       </body>
     </html>
   )

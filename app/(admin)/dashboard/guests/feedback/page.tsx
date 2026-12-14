@@ -1,5 +1,5 @@
 
-import { getGuestFeedbacks } from '@/lib/actions/feedback'
+import { getGuestFeedbacks } from '@/lib/queries/admin-operations'
 import FeedbackManagementClient from './feedback-management-client'
 
 export default async function GuestFeedbackPage() {

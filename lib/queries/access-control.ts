@@ -1,39 +1,9 @@
-'use server'
-
-import { and, eq } from 'drizzle-orm'
+import 'server-only'
 import { db } from '@/lib/db'
 import { adminRolePages, adminRoles, adminUsers } from '@/lib/db/schema'
 import { requireAdmin } from '@/lib/auth'
-import { DEFAULT_ADMIN_ROLE_PRESETS, type AdminPagePermission } from '@/lib/permissions'
-import {
-  ADMIN_PAGE_PERMISSIONS,
-} from '@/lib/permissions'
-
-export type AccessControlRole = {
-  id: number
-  name: string
-  description: string
-  isSystem: boolean
-  staffCount: number
-  allowedCount: number
-  permissions: Record<string, boolean>
-}
-
-export type AccessControlStaffMember = {
-  id: number
-  email: string
-  roleId: number | null
-  roleName: string | null
-  roleDescription: string | null
-}
-
-export type AccessControlSnapshot = {
-  roles: AccessControlRole[]
-  staff: AccessControlStaffMember[]
-  pages: AdminPagePermission[]
-  isReadOnly: boolean
-  warning?: string
-}
+import { ADMIN_PAGE_PERMISSIONS, DEFAULT_ADMIN_ROLE_PRESETS } from '@/lib/permissions'
+import type { AccessControlSnapshot } from '@/lib/types/access-control'
 
 function buildFallbackSnapshot(message: string): AccessControlSnapshot {
   const pages = ADMIN_PAGE_PERMISSIONS
@@ -64,7 +34,7 @@ function buildFallbackSnapshot(message: string): AccessControlSnapshot {
 
 export async function getAccessControlSnapshot(): Promise<AccessControlSnapshot> {
   // Any authenticated staff member may read (the admin layout builds the
-  // sidebar from it); only Access Control page holders may mutate below.
+  // sidebar from it); only Access Control page holders may mutate.
   await requireAdmin()
 
   try {
@@ -134,47 +104,4 @@ export async function getAccessControlSnapshot(): Promise<AccessControlSnapshot>
       'Temporary mode is active. Access rules and test accounts are hardcoded until the DB integration is added.'
     )
   }
-}
-
-export async function updateRoleAccess(roleId: number, pageKey: string, isAllowed: boolean) {
-  await requireAdmin('/dashboard/settings/access-control')
-
-  const [role] = await db.select().from(adminRoles).where(eq(adminRoles.id, roleId)).limit(1)
-  if (!role) {
-    throw new Error('Role not found')
-  }
-
-  const [existing] = await db
-    .select()
-    .from(adminRolePages)
-    .where(and(eq(adminRolePages.roleId, roleId), eq(adminRolePages.pageKey, pageKey)))
-    .limit(1)
-
-  if (existing) {
-    await db
-      .update(adminRolePages)
-      .set({ isAllowed })
-      .where(eq(adminRolePages.id, existing.id))
-    return
-  }
-
-  await db.insert(adminRolePages).values({
-    roleId,
-    pageKey,
-    isAllowed,
-  })
-}
-
-export async function updateStaffRole(userId: number, roleId: number | null) {
-  const session = await requireAdmin('/dashboard/settings/access-control')
-  if (session.userId === userId) {
-    throw new Error('You cannot change your own role')
-  }
-
-  const [user] = await db.select().from(adminUsers).where(eq(adminUsers.id, userId)).limit(1)
-  if (!user) {
-    throw new Error('User not found')
-  }
-
-  await db.update(adminUsers).set({ roleId }).where(eq(adminUsers.id, userId))
 }

@@ -1,5 +1,6 @@
 // Web push sender. Server-only module, deliberately NOT a server action —
 // exposing send helpers as actions would let anyone push to any reservation.
+import 'server-only'
 import webpush from 'web-push'
 import { and, eq, gte, inArray, lte, ne } from 'drizzle-orm'
 import { db } from '@/lib/db'

@@ -1,4 +1,4 @@
-import { countRoomServiceOrders, getRoomServiceOrders } from '@/lib/actions/room-service-orders'
+import { countRoomServiceOrders, getRoomServiceOrders } from '@/lib/queries/admin-operations'
 import RoomServiceOrdersClient from './room-service-orders-client'
 
 const DEFAULT_LIMIT = 100

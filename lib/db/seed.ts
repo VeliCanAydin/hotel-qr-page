@@ -7,11 +7,11 @@ async function seed() {
   const { menuItems, roomServiceItems, roomServiceCategories, contentTranslations, events, kidsActivities, adminUsers, adminRoles, adminRolePages, hotelInfo, beachPoolsInfo, spaServices, wellnessServices, restaurants, menuCategories, bars, barMenuItems, barMenuCategories, nearbyGuideItems: nearbyGuideItemsTable } = await import('./schema')
   const { hashPassword } = await import('../auth')
   const { ADMIN_PAGE_PERMISSIONS, DEFAULT_ADMIN_ROLE_PRESETS } = await import('../permissions')
-  const { menuItems: menuData } = await import('../data/a-la-carte-menu')
-  const { roomServiceItems: roomData } = await import('../data/room-service-data')
-  const { nearbyGuideItems: nearbyGuideData } = await import('../data/nearby-guide')
+  const { menuItems: menuData } = await import('./seed-data/a-la-carte-menu')
+  const { roomServiceItems: roomData } = await import('./seed-data/room-service-data')
+  const { nearbyGuideItems: nearbyGuideData } = await import('../constants/nearby-guide')
   const { hotelEvents } = await import('./event-seed-data')
-  const { weeklySchedule } = await import('../data/kids-club-data')
+  const { weeklySchedule } = await import('./seed-data/kids-club-data')
 
   console.log('Seeding database...')
 
@@ -27,7 +27,7 @@ async function seed() {
   console.log('Upserted 3 restaurants')
 
   // Bars (upsert — safe to re-seed) + description translations
-  const { barSeedData } = await import('../data/bars')
+  const { barSeedData } = await import('./seed-data/bars')
   await db
     .insert(bars)
     .values(barSeedData.map(({ translations: _translations, ...bar }) => bar))
@@ -52,7 +52,7 @@ async function seed() {
 
   // Bar menu categories + items (items are delete+insert like menu_items; the
   // translations use deterministic item ids, so they survive re-seeds)
-  const { BAR_MENU_CATEGORY_SEED, buildBarMenuSeed } = await import('../data/bar-menus')
+  const { BAR_MENU_CATEGORY_SEED, buildBarMenuSeed } = await import('./seed-data/bar-menus')
   await db
     .insert(barMenuCategories)
     .values(BAR_MENU_CATEGORY_SEED.map(({ translations: _t, ...category }) => category))
@@ -106,7 +106,7 @@ async function seed() {
 
   // Allergens (upsert from static list)
   try {
-    const { ALLERGENS: staticAllergens } = await import('../data/allergens')
+    const { ALLERGENS: staticAllergens } = await import('../constants/allergens')
     const { allergens: allergensTable } = await import('./schema')
     await db.insert(allergensTable).values(
       staticAllergens.map((a: any, idx: number) => ({ id: a.id, label: a.label, iconPath: a.icon, orderIndex: idx }))

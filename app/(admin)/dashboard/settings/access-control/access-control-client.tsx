@@ -32,8 +32,8 @@ import { ADMIN_PAGE_PERMISSIONS } from '@/lib/permissions'
 import {
   updateRoleAccess,
   updateStaffRole,
-  type AccessControlSnapshot,
-} from '@/lib/access-store'
+} from '@/lib/actions/access-control'
+import type { AccessControlSnapshot } from '@/lib/types/access-control'
 import { Lock, ShieldCheck, Users, Sparkles, ArrowRight, CheckCircle2, XCircle } from 'lucide-react'
 
 type AccessControlClientProps = {

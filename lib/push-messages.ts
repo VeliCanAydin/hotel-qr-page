@@ -2,6 +2,7 @@
 // constants, deliberately NOT next-intl (server actions have no request locale)
 // and NOT a 'use server' module — the locale comes from the reservation's
 // `locale` column, picked by the staff-triggered actions that send pushes.
+import 'server-only'
 import { LOCALES, type Locale } from '@/i18n/routing'
 import type { PushPayload } from '@/lib/push'
 

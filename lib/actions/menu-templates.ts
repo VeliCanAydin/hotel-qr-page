@@ -1,7 +1,7 @@
 'use server'
 
 import { db } from '@/lib/db'
-import { menuTemplates, menuTemplateItems, menuItems, menuItemImages } from '@/lib/db/schema'
+import { menuTemplates, menuTemplateItems, menuItems, menuItemImages, menuCategories } from '@/lib/db/schema'
 import { eq, asc, sql } from 'drizzle-orm'
 import { revalidatePath, updateTag } from 'next/cache'
 import { requireAdmin } from '@/lib/auth'
@@ -18,27 +18,6 @@ export type TemplateItemInput = {
   imageUrl?: string | null
   orderIndex?: number
   allergens?: string[]
-}
-
-export async function getMenuTemplates(restaurantId: string) {
-  await requireAdmin('/dashboard/services/restaurant')
-  const templates = await db
-    .select()
-    .from(menuTemplates)
-    .where(eq(menuTemplates.restaurantId, restaurantId))
-    .orderBy(asc(menuTemplates.createdAt))
-
-  const counts = await Promise.all(
-    templates.map(async (t) => {
-      const rows = await db
-        .select({ count: sql<number>`count(*)::int` })
-        .from(menuTemplateItems)
-        .where(eq(menuTemplateItems.templateId, t.id))
-      return { id: t.id, count: rows[0]?.count ?? 0 }
-    })
-  )
-  const countMap = Object.fromEntries(counts.map((c) => [c.id, c.count]))
-  return templates.map((t) => ({ ...t, itemCount: countMap[t.id] ?? 0 }))
 }
 
 export async function createMenuTemplate(restaurantId: string, name: string) {
@@ -203,4 +182,10 @@ export async function removeTemplateItem(id: string) {
   await db.delete(menuTemplateItems).where(eq(menuTemplateItems.id, id))
   await deleteTranslationsFor(MENU_TEMPLATE_ITEM_ENTITY, id)
   revalidatePath('/dashboard/services/restaurant')
+}
+
+export async function createMenuCategory(id: string, label: string) {
+  await requireAdmin('/dashboard/services/restaurant')
+  await db.insert(menuCategories).values({ id, label }).onConflictDoNothing()
+  updateTag(CONTENT_TAGS.menuItems)
 }

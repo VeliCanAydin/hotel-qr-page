@@ -1,4 +1,4 @@
-import { getAccessControlSnapshot } from '@/lib/access-store'
+import { getAccessControlSnapshot } from '@/lib/queries/access-control'
 import AccessControlClient from './access-control-client'
 
 

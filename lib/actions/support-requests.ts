@@ -1,8 +1,9 @@
 "use server"
 
-import { and, desc, eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { cookies } from 'next/headers'
 import { after } from 'next/server'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { guestSupportRequests } from '@/lib/db/schema'
 import { requireAdmin, verifyGuestToken, GUEST_SESSION_COOKIE } from '@/lib/auth'
@@ -22,20 +23,45 @@ export type GuestSupportRequestInput = {
   imageUrl: string
 }
 
-export async function createGuestSupportRequest(input: GuestSupportRequestInput) {
-  await db.insert(guestSupportRequests).values({
-    guestName: input.guestName?.trim() ?? '',
-    roomNumber: input.roomNumber?.trim() ?? '',
-    requestType: input.requestType,
-    issueCategory: input.issueCategory,
-    subject: input.subject.trim(),
-    message: input.message.trim(),
-    imageUrl: input.imageUrl.trim(),
-    status: 'open',
-    staffResponse: '',
-    staffResponseBy: '',
-    staffResponseAt: null,
-  })
+const supportInputSchema = z.object({
+  guestName: z.string().optional().default(''),
+  roomNumber: z.string().optional().default(''),
+  requestType: z.enum(['support', 'complaint']),
+  issueCategory: z.string().trim().min(2).max(80),
+  subject: z.string().trim().min(3).max(200),
+  message: z.string().trim().min(10).max(5000),
+  imageUrl: z.string().trim().min(1),
+})
+
+// `error` values are keys in the `errors` messages namespace — the client translates them.
+export async function createGuestSupportRequest(
+  input: GuestSupportRequestInput
+): Promise<{ ok: true } | { error: string }> {
+  const parsed = supportInputSchema.safeParse(input)
+  if (!parsed.success) {
+    return { error: 'invalidSupportRequest' }
+  }
+
+  const data = parsed.data
+  try {
+    await db.insert(guestSupportRequests).values({
+      guestName: data.guestName.trim(),
+      roomNumber: data.roomNumber.trim(),
+      requestType: data.requestType,
+      issueCategory: data.issueCategory,
+      subject: data.subject,
+      message: data.message,
+      imageUrl: data.imageUrl,
+      status: 'open',
+      staffResponse: '',
+      staffResponseBy: '',
+      staffResponseAt: null,
+    })
+    return { ok: true }
+  } catch (error) {
+    console.error('[support-request] submit error:', error)
+    return { error: 'supportSaveFailed' }
+  }
 }
 
 // One-tap housekeeping/front-desk requests from the portal. Keyed templates —
@@ -116,48 +142,34 @@ export async function createGuestQuickRequest(
   return { ok: true }
 }
 
-// Newest-first window — the admin screen starts with the most recent requests
-// and loads older ones on demand so the query doesn't grow with history.
-export async function getGuestSupportRequests(limit = 100): Promise<GuestSupportRequest[]> {
-  await requireAdmin('/dashboard/guests/support-requests')
-  try {
-    return await db
-      .select()
-      .from(guestSupportRequests)
-      .orderBy(desc(guestSupportRequests.createdAt))
-      .limit(limit)
-  } catch (err) {
-    // If the table doesn't exist (dev environment without migrations), return empty list
-    // and log error for visibility.
-    // Caller pages should tolerate empty arrays.
-    // eslint-disable-next-line no-console
-    console.error('[getGuestSupportRequests] failed:', err)
-    return []
-  }
-}
-
-export async function countGuestSupportRequests(): Promise<number> {
-  await requireAdmin('/dashboard/guests/support-requests')
-  return db.$count(guestSupportRequests)
-}
-
 export type GuestSupportRequestUpdateInput = {
   staffResponse?: string
   status?: string
   staffResponseBy?: string
 }
 
+const supportUpdateSchema = z.object({
+  staffResponse: z.string().trim().max(4000).optional(),
+  status: z.string().trim().max(50).optional(),
+  staffResponseBy: z.string().trim().max(200).optional(),
+})
+
 export async function updateGuestSupportRequest(
   requestId: number,
   input: GuestSupportRequestUpdateInput
 ): Promise<GuestSupportRequest | null> {
-  await requireAdmin('/dashboard/guests/support-requests')
+  const session = await requireAdmin('/dashboard/guests/support-requests')
+  if (!Number.isInteger(requestId) || requestId <= 0) {
+    throw new Error('Invalid request id')
+  }
+  const parsed = supportUpdateSchema.parse(input)
+
   const [updated] = await db
     .update(guestSupportRequests)
     .set({
-      staffResponse: (input.staffResponse ?? '').trim(),
-      status: input.status ?? 'open',
-      staffResponseBy: input.staffResponseBy?.trim() ?? '',
+      staffResponse: parsed.staffResponse ?? '',
+      status: parsed.status ?? 'open',
+      staffResponseBy: parsed.staffResponseBy || session.email,
       staffResponseAt: new Date(),
     })
     .where(eq(guestSupportRequests.id, requestId))

@@ -6,51 +6,15 @@ import { eq } from 'drizzle-orm'
 import { updateTag } from 'next/cache'
 import { requireAdmin } from '@/lib/auth'
 import { CONTENT_TAGS } from '@/lib/cache-tags'
+import type { BeachPoolsInfoData } from '@/lib/types/beach-pools'
 
-export type BeachPoolsInfoData = {
-  beachDescription: string
-  beachOpenTime: string | null
-  beachCloseTime: string | null
-  beachNotes: string
-  mainPoolDescription: string
-  mainPoolOpenTime: string | null
-  mainPoolCloseTime: string | null
-  indoorPoolDescription: string
-  indoorPoolOpenTime: string | null
-  indoorPoolCloseTime: string | null
-  kidsPoolDescription: string
-  kidsPoolOpenTime: string | null
-  kidsPoolCloseTime: string | null
-  generalNotes: string
-}
-
-const DEFAULTS: BeachPoolsInfoData = {
-  beachDescription: '',
-  beachOpenTime: null,
-  beachCloseTime: null,
-  beachNotes: '',
-  mainPoolDescription: '',
-  mainPoolOpenTime: null,
-  mainPoolCloseTime: null,
-  indoorPoolDescription: '',
-  indoorPoolOpenTime: null,
-  indoorPoolCloseTime: null,
-  kidsPoolDescription: '',
-  kidsPoolOpenTime: null,
-  kidsPoolCloseTime: null,
-  generalNotes: '',
-}
+export type { BeachPoolsInfoData }
 
 function normalizeTimeValue(value: string | null | undefined) {
   if (!value) return null
   if (/^\d{2}:\d{2}:\d{2}$/.test(value)) return value
   if (/^\d{2}:\d{2}$/.test(value)) return `${value}:00`
   return value
-}
-
-export async function getBeachPoolsInfo(): Promise<BeachPoolsInfoData> {
-  const [row] = await db.select().from(beachPoolsInfo).where(eq(beachPoolsInfo.id, 1)).limit(1)
-  return row ?? DEFAULTS
 }
 
 export async function updateBeachPoolsInfo(data: BeachPoolsInfoData) {

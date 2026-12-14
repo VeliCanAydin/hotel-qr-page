@@ -2,7 +2,7 @@
 
 import { db } from '@/lib/db'
 import { spaServices } from '@/lib/db/schema'
-import { eq, asc } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { updateTag } from 'next/cache'
 import { requireAdmin } from '@/lib/auth'
 import { CONTENT_TAGS } from '@/lib/cache-tags'
@@ -21,10 +21,6 @@ export type SpaServiceInput = {
   requiresReservation: boolean
   tags: string
   orderIndex: number
-}
-
-export async function getSpaServices() {
-  return db.select().from(spaServices).orderBy(asc(spaServices.orderIndex))
 }
 
 export async function createSpaService(data: SpaServiceInput) {

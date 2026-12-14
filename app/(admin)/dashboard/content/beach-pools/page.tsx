@@ -1,4 +1,4 @@
-import { getBeachPoolsInfo } from '@/lib/actions/beach-pools'
+import { getBeachPoolsInfo } from '@/lib/queries/admin-content'
 import BeachPoolsClient from './beach-pools-client'
 
 

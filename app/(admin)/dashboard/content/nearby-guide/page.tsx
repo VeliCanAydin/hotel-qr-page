@@ -1,4 +1,4 @@
-import { getNearbyGuideItems } from "@/lib/actions/nearby-guide"
+import { getNearbyGuideItems } from "@/lib/queries/admin-content"
 
 import NearbyGuideClient from "./nearby-guide-client"
 

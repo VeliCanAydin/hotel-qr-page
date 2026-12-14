@@ -1,9 +1,12 @@
+import 'server-only'
+import { cache } from 'react'
 import { and, desc, eq, gte, lte, ne, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { reservations } from '@/lib/db/schema'
 import { todayISO } from '@/lib/dates'
+import type { Reservation } from '@/lib/types/reservations'
 
-export type Reservation = typeof reservations.$inferSelect
+export type { Reservation }
 
 /** Login-time lookup — room + surname (case-insensitive), stay started and not
  *  ended. The checkIn bound also picks the right reservation when today's
@@ -56,7 +59,7 @@ export async function findActiveReservationByRoom(
 
 /** Post-login lookup — reservationCode is unique per stay. Returns null once
  *  the stay ended or staff checked the guest out, which drops portal access. */
-export async function findActiveReservation(
+export const findActiveReservation = cache(async function findActiveReservation(
   reservationCode: string
 ): Promise<Reservation | null> {
   const today = todayISO()
@@ -74,4 +77,4 @@ export async function findActiveReservation(
     .limit(1)
 
   return rows[0] ?? null
-}
+})

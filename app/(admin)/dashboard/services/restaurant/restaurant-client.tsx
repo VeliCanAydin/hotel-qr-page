@@ -24,9 +24,9 @@ import { createRestaurant, updateRestaurant, deleteRestaurant } from "@/lib/acti
 import {
   createMenuTemplate, saveCurrentMenuAsTemplate, loadMenuTemplate,
   deleteMenuTemplate, getTemplateItems, addTemplateItem, updateTemplateItem, removeTemplateItem,
+  createMenuCategory,
 } from "@/lib/actions/menu-templates"
-import { createMenuCategory } from "@/lib/actions/menu-items"
-import { ALLERGENS as STATIC_ALLERGENS } from '@/lib/data/allergens'
+import { ALLERGENS as STATIC_ALLERGENS } from '@/lib/constants/allergens'
 
 type RestaurantRow = {
   id: string; name: string; cuisine: string; openTime: string | null; closeTime: string | null

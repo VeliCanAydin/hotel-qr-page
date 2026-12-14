@@ -30,6 +30,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { DateRange } from "react-day-picker";
+import { createGuestFeedback } from "@/lib/actions/feedback";
+import { createGuestSupportRequest } from "@/lib/actions/support-requests";
 
 type FeedbackMode = "rating" | "support";
 type SupportCategory = "support" | "complaint";
@@ -311,40 +313,29 @@ export default function FeedbackPage() {
     setIsSubmitting(true);
     setSubmitError("");
 
-    const payload = {
-      guest: {
-        name,
+    try {
+      const result = await createGuestFeedback({
+        guestName: name,
         email,
         roomNumber,
-        stayDates: dateRange
-          ? { from: dateRange.from?.toISOString(), to: dateRange.to?.toISOString() }
-          : null,
-      },
-      ratings: {
-        overall: overallRating,
+        stayFrom: dateRange?.from?.toISOString() ?? "",
+        stayTo: dateRange?.to?.toISOString() ?? "",
+        tripType,
+        overallRating,
         // 0 means the guest never rated that category — store null, not a fake score
-        cleanliness: categoryRatings.cleanliness || null,
-        staff: categoryRatings.staff || null,
-        comfort: categoryRatings.comfort || null,
-        value: categoryRatings.value || null,
-        food: categoryRatings.food || null,
-        nps: npsScore,
-      },
-      feedback: { positive, negative, tripType },
-      consent,
-    };
-
-    try {
-      const response = await fetch("/api/feedback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        cleanlinessRating: categoryRatings.cleanliness || null,
+        staffRating: categoryRatings.staff || null,
+        comfortRating: categoryRatings.comfort || null,
+        valueRating: categoryRatings.value || null,
+        foodRating: categoryRatings.food || null,
+        npsScore,
+        positive,
+        negative,
+        consent,
       });
 
-      if (!response.ok) {
-        const result = (await response.json().catch(() => null)) as { error?: string } | null;
-        // The API returns error codes from the `errors` messages namespace
-        const code = result?.error;
+      if ("error" in result) {
+        const code = result.error;
         throw new Error(code && tErrors.has(code) ? tErrors(code) : t("errFeedbackFailed"));
       }
 
@@ -396,24 +387,18 @@ export default function FeedbackPage() {
         throw new Error(code && tErrors.has(code) ? tErrors(code) : t("errImageUpload"));
       }
 
-      const requestResponse = await fetch("/api/support-request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          guestName: supportName,
-          roomNumber: supportRoom,
-          requestType: supportCategory,
-          issueCategory: supportIssueCategory,
-          subject: supportSubject,
-          message: supportMessage,
-          imageUrl: uploadPayload.url,
-        }),
+      const requestResult = await createGuestSupportRequest({
+        guestName: supportName,
+        roomNumber: supportRoom,
+        requestType: supportCategory,
+        issueCategory: supportIssueCategory,
+        subject: supportSubject,
+        message: supportMessage,
+        imageUrl: uploadPayload.url,
       });
 
-      const requestPayload = (await requestResponse.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
-
-      if (!requestResponse.ok || !requestPayload?.ok) {
-        const code = requestPayload?.error;
+      if ("error" in requestResult) {
+        const code = requestResult.error;
         throw new Error(code && tErrors.has(code) ? tErrors(code) : t("errRequestSaved"));
       }
 

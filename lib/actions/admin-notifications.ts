@@ -1,9 +1,9 @@
 'use server'
 
-import { and, count, desc, eq, gte, lte, ne } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
-import { adminNotifications, pushSubscriptions, reservations } from '@/lib/db/schema'
+import { adminNotifications, reservations } from '@/lib/db/schema'
 import { requireAdmin } from '@/lib/auth'
 import { todayISO } from '@/lib/dates'
 import { sendPushToActiveGuests, sendPushToReservation, type PushPayload } from '@/lib/push'
@@ -45,46 +45,6 @@ export type SentNotification = {
   sentCount: number
   sentBy: string
   createdAt: Date
-}
-
-/** In-house reservations with their subscribed device counts — the target
- *  picker on the admin Notifications page. */
-export async function getNotificationRecipients(): Promise<NotificationRecipient[]> {
-  await requireAdmin(NOTIFICATIONS_PAGE)
-
-  const today = todayISO()
-  return db
-    .select({
-      reservationCode: reservations.reservationCode,
-      roomNumber: reservations.roomNumber,
-      guestName: reservations.guestName,
-      surname: reservations.surname,
-      locale: reservations.locale,
-      deviceCount: count(pushSubscriptions.id),
-    })
-    .from(reservations)
-    .leftJoin(
-      pushSubscriptions,
-      eq(pushSubscriptions.reservationCode, reservations.reservationCode)
-    )
-    .where(
-      and(
-        ne(reservations.status, 'checked-out'),
-        lte(reservations.checkIn, today),
-        gte(reservations.checkOut, today)
-      )
-    )
-    .groupBy(reservations.id)
-    .orderBy(reservations.roomNumber)
-}
-
-export async function getNotificationHistory(): Promise<SentNotification[]> {
-  await requireAdmin(NOTIFICATIONS_PAGE)
-  return db
-    .select()
-    .from(adminNotifications)
-    .orderBy(desc(adminNotifications.createdAt))
-    .limit(50)
 }
 
 function sanitizeText(text: NotificationText | undefined): NotificationText | null {

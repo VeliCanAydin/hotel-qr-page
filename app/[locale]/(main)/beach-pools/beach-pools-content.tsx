@@ -11,7 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import ArtisticGallery from "@/components/beach-pools/artistic-gallery"
-import type { BeachPoolsInfoData } from "@/lib/actions/beach-pools"
+import type { BeachPoolsInfoData } from "@/lib/types/beach-pools"
 
 // `altKey` resolves to beachPools.alts.* in messages/*.json so alt texts follow the locale
 const beachImages = [

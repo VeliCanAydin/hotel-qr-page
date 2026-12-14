@@ -18,27 +18,6 @@ export type BarTemplateItemInput = {
 
 // ── Template list ──────────────────────────────────────────────────────────────
 
-export async function getBarMenuTemplates(barId: string) {
-  await requireAdmin('/dashboard/services/bars')
-  const templates = await db
-    .select()
-    .from(barMenuTemplates)
-    .where(eq(barMenuTemplates.barId, barId))
-    .orderBy(asc(barMenuTemplates.createdAt))
-
-  const counts = await Promise.all(
-    templates.map(async (t) => {
-      const rows = await db
-        .select({ count: sql<number>`count(*)::int` })
-        .from(barMenuTemplateItems)
-        .where(eq(barMenuTemplateItems.templateId, t.id))
-      return { id: t.id, count: rows[0]?.count ?? 0 }
-    })
-  )
-  const countMap = Object.fromEntries(counts.map((c) => [c.id, c.count]))
-  return templates.map((t) => ({ ...t, itemCount: countMap[t.id] ?? 0 }))
-}
-
 export async function createBarMenuTemplate(barId: string, name: string) {
   await requireAdmin('/dashboard/services/bars')
   const id = crypto.randomUUID()

@@ -22,7 +22,7 @@ import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
-import type { GuestSupportRequest } from "@/lib/actions/support-requests"
+import { updateGuestSupportRequest, type GuestSupportRequest } from "@/lib/actions/support-requests"
 
 type ServerRequest = GuestSupportRequest & { createdAtFormatted?: string }
 type Props = { initialRequests: ServerRequest[]; totalCount: number; limit: number }
@@ -249,19 +249,17 @@ export default function SupportRequestsClient({ initialRequests, totalCount, lim
   async function saveResponse(id: number, staffResponse: string, status: string): Promise<ServerRequest | null> {
     setSaving(true)
     try {
-      const res = await fetch(`/api/admin/support-requests/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ staffResponse, status }),
-      })
-      if (!res.ok) throw new Error('Network error')
-      const data = await res.json()
-      const updated = data.request as ServerRequest
-      setRequests((prev) => prev.map((item) => (item.id === updated.id ? updated : item)))
-      setDetail(updated)
-      setStaffResponseText(updated.staffResponse ?? '')
-      setSelectedStatus((updated.status as any) ?? 'open')
-      return updated
+      const updated = await updateGuestSupportRequest(id, { staffResponse, status })
+      if (!updated) throw new Error('Support request not found')
+      const normalized: ServerRequest = {
+        ...updated,
+        createdAtFormatted: new Date(updated.createdAt).toLocaleString('en-GB'),
+      }
+      setRequests((prev) => prev.map((item) => (item.id === normalized.id ? normalized : item)))
+      setDetail(normalized)
+      setStaffResponseText(normalized.staffResponse ?? '')
+      setSelectedStatus((normalized.status as any) ?? 'open')
+      return normalized
     } catch (error) {
       console.error(error)
       toast.error('Failed to save response')

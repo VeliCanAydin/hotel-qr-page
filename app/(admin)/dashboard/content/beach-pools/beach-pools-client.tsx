@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Waves, Umbrella, Clock, Info } from "lucide-react"
-import { updateBeachPoolsInfo, type BeachPoolsInfoData } from "@/lib/actions/beach-pools"
+import { updateBeachPoolsInfo } from "@/lib/actions/beach-pools"
+import type { BeachPoolsInfoData } from "@/lib/types/beach-pools"
 
 type FormState = {
   [K in keyof BeachPoolsInfoData]: BeachPoolsInfoData[K] extends string | null ? string : BeachPoolsInfoData[K]

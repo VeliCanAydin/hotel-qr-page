@@ -1,8 +1,6 @@
-import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { verifyGuestToken, GUEST_SESSION_COOKIE } from '@/lib/auth'
-import { getGuestRoomServiceOrders } from '@/lib/actions/room-service-orders'
+import { requireGuestReservation } from '@/lib/guest-session'
+import { getGuestRoomServiceOrders } from '@/lib/queries/portal'
 import { Card, CardContent } from '@/components/ui/card'
 import { UtensilsCrossed } from 'lucide-react'
 import GuestOrderCard from './order-card'
@@ -15,14 +13,9 @@ export default async function GuestRoomServicePage({
   const { locale } = await params
   setRequestLocale(locale)
   const t = await getTranslations('portal')
-  const cookieStore = await cookies()
-  const token = cookieStore.get(GUEST_SESSION_COOKIE)?.value
-  if (!token) redirect(`/${locale}/login`)
+  const reservation = await requireGuestReservation(locale)
 
-  const guest = await verifyGuestToken(token)
-  if (!guest) redirect(`/${locale}/login`)
-
-  const orders = await getGuestRoomServiceOrders()
+  const orders = await getGuestRoomServiceOrders(reservation.reservationCode)
 
   if (orders.length === 0) {
     return (

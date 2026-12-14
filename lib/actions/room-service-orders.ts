@@ -6,7 +6,7 @@ import { verifyGuestToken, requireAdmin, GUEST_SESSION_COOKIE } from '@/lib/auth
 import { findActiveReservation } from '@/lib/reservations'
 import { cookies } from 'next/headers'
 import { after } from 'next/server'
-import { desc, eq, inArray } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { sendPushToReservation } from '@/lib/push'
 import { orderStatusPush } from '@/lib/push-messages'
@@ -106,22 +106,6 @@ export type RoomServiceOrder = {
   createdAt: Date
 }
 
-// Newest-first window — the admin screen starts with the most recent orders
-// and loads older ones on demand so the query doesn't grow with order history.
-export async function getRoomServiceOrders(limit = 100): Promise<RoomServiceOrder[]> {
-  await requireAdmin('/dashboard/orders/room-service-orders')
-  return db
-    .select()
-    .from(roomServiceOrders)
-    .orderBy(desc(roomServiceOrders.createdAt))
-    .limit(limit)
-}
-
-export async function countRoomServiceOrders(): Promise<number> {
-  await requireAdmin('/dashboard/orders/room-service-orders')
-  return db.$count(roomServiceOrders)
-}
-
 export type OrderStatus = 'confirmed' | 'on_the_way' | 'delivered' | 'cancelled'
 
 export async function updateOrderStatus(
@@ -190,19 +174,4 @@ export async function cancelGuestOrder(
   revalidatePath('/portal/room-service')
   revalidatePath('/dashboard/orders/room-service-orders')
   return { success: true }
-}
-
-export async function getGuestRoomServiceOrders(): Promise<RoomServiceOrder[]> {
-  // Reservation code comes from the verified session, never from the caller —
-  // otherwise any guest could read another room's orders.
-  const cookieStore = await cookies()
-  const token = cookieStore.get(GUEST_SESSION_COOKIE)?.value
-  const guest = token ? await verifyGuestToken(token) : null
-  if (!guest) return []
-
-  return db
-    .select()
-    .from(roomServiceOrders)
-    .where(eq(roomServiceOrders.reservationCode, guest.reservationCode))
-    .orderBy(desc(roomServiceOrders.createdAt))
 }

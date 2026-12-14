@@ -5,6 +5,7 @@
 // English ('en') is the base language and has no rows here, so every read
 // short-circuits for 'en' and every apply falls back to the base column when a
 // translated value is missing or empty — the guest never sees a blank field.
+import 'server-only'
 import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { contentTranslations } from '@/lib/db/schema'

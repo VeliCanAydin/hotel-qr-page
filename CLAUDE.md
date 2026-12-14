@@ -59,10 +59,10 @@ Roller: Super Admin (her şey), Content Manager, Service Manager, Guest Relation
 app/
 ├── [locale]/          # Misafir yüzeyleri — locale URL segmenti (en/tr/de/ru)
 │   ├── (main)/        # Public misafir sitesi
-│   ├── (guest)/portal/# Girişli misafir portalı (layout'lar findActiveReservation ile korur)
+│   ├── (guest)/portal/# Girişli misafir portalı (portal/layout.tsx requireGuestReservation ile korur)
 │   └── (auth)/login/  # Misafir + personel giriş
 ├── (admin)/dashboard/ # Admin panel (LOCALE'SİZ): content/, services/, orders/, events/, guests/, settings/
-└── api/               # TÜM API route'ları (locale'siz): admin/*, ai-chat, feedback, guest-context, upload, blob-image, allergens vb.
+└── api/               # TÜM API route'ları (locale'siz): admin export'lar, ai-chat, guest-context, upload, blob-image, allergens vb.
 i18n/
 ├── routing.ts         # LOCALES sabiti (TEK KAYNAK) + defineRouting
 ├── request.ts         # next-intl messages yükleme
@@ -77,16 +77,17 @@ lib/
 ├── auth.ts            # JWT, requireAdmin, guest token
 ├── page-access.ts     # DB-öncelikli sayfa izni (fail-closed)
 ├── permissions.ts     # ADMIN_PAGE_PERMISSIONS + rol preset'leri (TEK KAYNAK)
-├── reservations.ts    # Misafir login/oturum lookup'ları (server-only, action DEĞİL)
+├── reservations.ts    # Misafir login/oturum lookup'ları + React.cache session helper'ları (server-only, action DEĞİL)
 ├── push.ts            # Web push gönderici — VAPID + subscription temizliği (server-only, action DEĞİL)
 ├── push-messages.ts   # 4 dilli push metinleri — rezervasyonun locale kolonuyla seçilir (server-only, action DEĞİL)
 ├── i18n-entities.ts   # TRANSLATABLE_ENTITIES — çevrilebilir tablo/alan kaydı (TEK KAYNAK, client-safe sabit)
 ├── translations.ts    # content_translations okuma/silme/kopyalama helper'ları (server-only, action DEĞİL)
-├── access-store.ts    # Access Control UI action'ları
-├── actions/           # Server action'lar (admin mutasyonları requireAdmin'li)
-├── types/             # Paylaşılan domain tipleri + UI sabitleri (HotelEvent+categoryColors, RoomServiceItem+categoryLabels, MenuItem, NearbyGuide*+iconMap)
-├── db/                # schema.ts, index.ts, seed.ts, seed-* yardımcıları (demo rezervasyonlar dahil), migrations/
-└── data/              # Statik seed kaynakları (SİLME — seed.ts besleniyor; allergens.ts runtime'da da kullanılıyor)
+├── queries/           # Admin/portal RSC okuma sorguları (server-only, 'use server' DEĞİL; mutasyon yok)
+├── actions/           # Server action'lar (mutasyonlar + client-çağrılı read wrapper'lar; admin mutasyonları requireAdmin'li)
+├── constants/         # Runtime sabitleri (allergens.ts, nearby-guide.ts)
+├── types/             # Paylaşılan client-safe domain tipleri + UI sabitleri
+└── db/                # schema.ts, index.ts, seed.ts, seed-data/, seed-* yardımcıları, migrations/
+public/icons/allergens/# Statik alerjen ikonları (.png / sesame.svg)
 hooks/
 ├── use-mobile.ts
 └── use-auto-refresh.ts # 30sn router.refresh() polling (orders & support ekranları)
@@ -101,8 +102,8 @@ proxy.ts               # Route koruması (Next 16 middleware)
 ## Veritabanı
 
 - **Şema:** `lib/db/schema.ts` — içerik tabloları (hotel_info, spa/wellness, restaurants, menu_items, room_service_items, events, kids_*, nearby_guide_items, allergens, menu_templates), operasyon tabloları (room_service_orders, guest_feedbacks, guest_support_requests, reservations), RBAC (admin_users, admin_roles, admin_role_pages).
-- **Şema değişikliği akışı:** `schema.ts`'i düzenle → `npm run db:push`. **Ad-hoc migration script'i yazma** (eskiden `lib/db/migrate-*.ts` vardı, uygulandılar ve silindiler). `lib/db/migrations/` klasörü tarihsel kayıt.
-- **Seed:** `npm run db:seed` — restoranlar, menüler, etkinlikler, roller/izinler, admin kullanıcıları ve demo rezervasyonlar (tarihler seed anında bugüne göre hesaplanır; test girişi: oda **777** / soyad **test**). Dikkat: seed bazı tabloları silip yeniden doldurur — admin'den yapılmış düzenlemeleri ezebilir.
+- **Şema değişikliği akışı:** `schema.ts`'i düzenle → `bun run db:push`. **Ad-hoc migration script'i yazma** (eskiden `lib/db/migrate-*.ts` vardı, uygulandılar ve silindiler). `lib/db/migrations/` klasörü tarihsel kayıt.
+- **Seed:** `bun run db:seed` — restoranlar, menüler, etkinlikler, roller/izinler, admin kullanıcıları ve demo rezervasyonlar (tarihler seed anında bugüne göre hesaplanır; test girişi: oda **777** / soyad **test**). Dikkat: seed bazı tabloları silip yeniden doldurur — admin'den yapılmış düzenlemeleri ezebilir.
 - Bilinen kalıntı: `room_service_items.allergens` kolonu DB'de var, schema'da yok (zararsız).
 
 ---
@@ -180,14 +181,14 @@ Diller: `en` (temel/fallback), `tr`, `de`, `ru` — tek kaynak `LOCALES` (`i18n/
 ## Geliştirme
 
 ```bash
-npm run dev        # Turbopack dev server (localhost:3000)
-npm run build      # Production build
-npm run db:push    # schema.ts → Neon (şema değişikliği akışı)
-npm run db:seed    # Seed (dikkat: bazı tabloları sıfırlar)
-npm run db:studio  # Drizzle Studio
+bun run dev        # Turbopack dev server (localhost:3000)
+bun run build      # Production build
+bun run db:push    # schema.ts → Neon (şema değişikliği akışı)
+bun run db:seed    # Seed (dikkat: bazı tabloları sıfırlar)
+bun run db:studio  # Drizzle Studio
 ```
 
-**Bilinen sorun:** `npm run lint` eslintrc circular-config hatasıyla bozuk (koddan bağımsız, config sorunu).
+**Not:** `bun run lint` Next 16 native flat config (`eslint-config-next`) ile çalışır.
 
 ---
 

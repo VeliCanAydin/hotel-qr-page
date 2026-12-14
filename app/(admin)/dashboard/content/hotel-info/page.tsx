@@ -1,4 +1,4 @@
-import { getHotelInfo } from '@/lib/actions/hotel-info'
+import { getHotelInfo } from '@/lib/queries/admin-content'
 import HotelInfoClient from './hotel-info-client'
 
 

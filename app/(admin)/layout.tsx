@@ -3,14 +3,11 @@ import type { Metadata, Viewport } from "next"
 import { cookies } from "next/headers"
 import { Manrope } from "next/font/google"
 import { verifyToken } from "@/lib/auth"
-import { ThemeProvider } from "@/components/theme-provider"
-import { HMRBodyUnlocker } from "@/components/hmr-body-unlocker"
+import { RootProviders } from "@/components/root-providers"
 import "../globals.css"
-import { db } from '@/lib/db'
-import { adminUsers } from '@/lib/db/schema'
-import { eq } from 'drizzle-orm'
 import { AppSidebar } from "@/components/admin/app-sidebar"
-import { getAccessControlSnapshot } from '@/lib/access-store'
+import { getAccessControlSnapshot } from '@/lib/queries/access-control'
+import { getAdminUserById } from '@/lib/queries/admin-operations'
 import { AdminBreadcrumb } from "@/components/admin/admin-breadcrumb"
 import { Separator } from "@/components/ui/separator"
 import { Toaster } from "@/components/ui/sonner"
@@ -70,8 +67,7 @@ async function AdminShell({
     // Prefer authoritative name from DB when possible
     try {
         if (token?.userId) {
-            const rows = await db.select().from(adminUsers).where(eq(adminUsers.id, token.userId)).limit(1)
-            const row = rows[0]
+            const row = await getAdminUserById(token.userId)
             if (row) {
                 // schema may not have a 'name' column; show email as primary identifier
                 currentUser = { name: row.email, email: row.email }
@@ -115,15 +111,11 @@ export default function AdminLayout({
     return (
         <html lang="en" suppressHydrationWarning className={manrope.className}>
             <body>
-                <ThemeProvider attribute="class"
-                    defaultTheme="system"
-                    enableSystem
-                    disableTransitionOnChange>
+                <RootProviders>
                     <Suspense>
                         <AdminShell>{children}</AdminShell>
                     </Suspense>
-                </ThemeProvider>
-                <HMRBodyUnlocker />
+                </RootProviders>
             </body>
         </html>
     );

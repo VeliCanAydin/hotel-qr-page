@@ -12,10 +12,12 @@
 // Admin pages keep using the uncached getters in lib/actions/* — this module
 // is for the guest site only. Like lib/reservations.ts, it is server-only and
 // deliberately NOT a 'use server' module.
+import 'server-only'
 import { asc, eq } from 'drizzle-orm'
 import { cacheLife, cacheTag } from 'next/cache'
 import { db } from '@/lib/db'
 import {
+  allergens as allergensTable,
   barMenuCategories,
   barMenuItems,
   bars,
@@ -31,14 +33,17 @@ import {
   roomServiceCategories,
   roomServiceItems,
 } from '@/lib/db/schema'
+import { ALLERGENS } from '@/lib/constants/allergens'
 import { CONTENT_TAGS } from '@/lib/cache-tags'
 import { TRANSLATABLE_ENTITIES } from '@/lib/i18n-entities'
 import { applyTranslations, getTranslationMap, translateRows } from '@/lib/translations'
-import type { HotelInfoData } from '@/lib/actions/hotel-info'
-import { getSpaServices } from '@/lib/actions/spa-services'
-import { getWellnessServices } from '@/lib/actions/wellness-services'
-import { getBeachPoolsInfo } from '@/lib/actions/beach-pools'
-import { getNearbyGuideItems } from '@/lib/actions/nearby-guide'
+import type { HotelInfoData } from '@/lib/types/hotel-info'
+import {
+  getBeachPoolsInfo,
+  getNearbyGuideItems,
+  getSpaServices,
+  getWellnessServices,
+} from '@/lib/queries/admin-content'
 
 const HOTEL_INFO_DEFAULTS: HotelInfoData = {
   phone: '',
@@ -215,4 +220,40 @@ export async function getPublicNearbyGuideItems(locale: string) {
   cacheLife('hours')
   const rows = await getNearbyGuideItems()
   return translateRows('nearby_guide_item', locale, rows, TRANSLATABLE_ENTITIES.nearby_guide_item.fields)
+}
+
+const LEGACY_ALLERGEN_FILES: Record<string, string> = {
+  shellfish: 'crustacean.png',
+  dairy: 'milk.png',
+  soy: 'soybean.png',
+  sesame: 'sesame.svg',
+}
+
+function normalizeAllergenIconPath(iconPath: string): string {
+  const prefix = '/api/allergen-icons/'
+  if (!iconPath.startsWith(prefix)) return iconPath
+  const name = iconPath.slice(prefix.length).toLowerCase()
+  const file = LEGACY_ALLERGEN_FILES[name] ?? `${name}.png`
+  return `/icons/allergens/${file}`
+}
+
+export async function getPublicAllergens(locale: string) {
+  'use cache'
+  cacheTag(CONTENT_TAGS.allergens, CONTENT_TAGS.translations)
+  cacheLife('hours')
+  try {
+    const rows = await db.select().from(allergensTable).orderBy(allergensTable.orderIndex)
+    if (rows.length === 0) {
+      return ALLERGENS
+    }
+
+    const mapped = rows.map((r) => ({
+      id: r.id,
+      label: r.label,
+      icon: normalizeAllergenIconPath(r.iconPath),
+    }))
+    return translateRows('allergen', locale, mapped, TRANSLATABLE_ENTITIES.allergen.fields)
+  } catch {
+    return ALLERGENS
+  }
 }

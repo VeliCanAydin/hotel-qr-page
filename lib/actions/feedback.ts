@@ -1,9 +1,8 @@
 'use server'
 
-import { desc, eq } from 'drizzle-orm'
+import { z } from 'zod'
 import { db } from '@/lib/db'
 import { guestFeedbacks } from '@/lib/db/schema'
-import { requireAdmin } from '@/lib/auth'
 
 export type GuestFeedback = typeof guestFeedbacks.$inferSelect
 
@@ -26,57 +25,61 @@ export type GuestFeedbackInput = {
   consent?: boolean
 }
 
-export type GuestFeedbackResponseInput = {
-  staffResponse: string
-  staffActionNote: string
-  staffResponseBy?: string
-}
+const feedbackInputSchema = z.object({
+  guestName: z.string().optional().default(''),
+  email: z.string().optional().default(''),
+  roomNumber: z.string().optional().default(''),
+  stayFrom: z.string().optional().default(''),
+  stayTo: z.string().optional().default(''),
+  tripType: z.string().optional().default(''),
+  overallRating: z.number().int().min(1).max(5),
+  cleanlinessRating: z.number().int().min(1).max(5).nullable(),
+  staffRating: z.number().int().min(1).max(5).nullable(),
+  comfortRating: z.number().int().min(1).max(5).nullable(),
+  valueRating: z.number().int().min(1).max(5).nullable(),
+  foodRating: z.number().int().min(1).max(5).nullable(),
+  npsScore: z.number().int().min(0).max(10).nullable().optional(),
+  positive: z.string().optional().default(''),
+  negative: z.string().optional().default(''),
+  consent: z.boolean().optional().default(false),
+})
 
-export async function createGuestFeedback(input: GuestFeedbackInput) {
-  await db.insert(guestFeedbacks).values({
-    guestName: input.guestName?.trim() ?? '',
-    email: input.email?.trim() ?? '',
-    roomNumber: input.roomNumber?.trim() ?? '',
-    stayFrom: input.stayFrom?.trim() ?? '',
-    stayTo: input.stayTo?.trim() ?? '',
-    tripType: input.tripType?.trim() ?? '',
-    overallRating: input.overallRating,
-    cleanlinessRating: input.cleanlinessRating,
-    staffRating: input.staffRating,
-    comfortRating: input.comfortRating,
-    valueRating: input.valueRating,
-    foodRating: input.foodRating,
-    npsScore: input.npsScore ?? null,
-    positive: input.positive?.trim() ?? '',
-    negative: input.negative?.trim() ?? '',
-    staffResponse: '',
-    staffActionNote: '',
-    staffResponseBy: '',
-    staffResponseAt: null,
-    consent: input.consent ?? false,
-  })
-}
+// `error` values are keys in the `errors` messages namespace — the client translates them.
+export async function createGuestFeedback(
+  input: GuestFeedbackInput
+): Promise<{ ok: true } | { error: string }> {
+  const parsed = feedbackInputSchema.safeParse(input)
+  if (!parsed.success) {
+    return { error: 'invalidFeedback' }
+  }
 
-export async function getGuestFeedbacks(): Promise<GuestFeedback[]> {
-  await requireAdmin('/dashboard/guests/feedback')
-  return db.select().from(guestFeedbacks).orderBy(desc(guestFeedbacks.createdAt))
-}
-
-export async function updateGuestFeedbackResponse(
-  feedbackId: number,
-  input: GuestFeedbackResponseInput
-): Promise<GuestFeedback | null> {
-  await requireAdmin('/dashboard/guests/feedback')
-  const [updatedFeedback] = await db
-    .update(guestFeedbacks)
-    .set({
-      staffResponse: input.staffResponse.trim(),
-      staffActionNote: input.staffActionNote.trim(),
-      staffResponseBy: input.staffResponseBy?.trim() ?? '',
-      staffResponseAt: new Date(),
+  const data = parsed.data
+  try {
+    await db.insert(guestFeedbacks).values({
+      guestName: data.guestName.trim(),
+      email: data.email.trim(),
+      roomNumber: data.roomNumber.trim(),
+      stayFrom: data.stayFrom.trim(),
+      stayTo: data.stayTo.trim(),
+      tripType: data.tripType.trim(),
+      overallRating: data.overallRating,
+      cleanlinessRating: data.cleanlinessRating,
+      staffRating: data.staffRating,
+      comfortRating: data.comfortRating,
+      valueRating: data.valueRating,
+      foodRating: data.foodRating,
+      npsScore: data.npsScore ?? null,
+      positive: data.positive.trim(),
+      negative: data.negative.trim(),
+      staffResponse: '',
+      staffActionNote: '',
+      staffResponseBy: '',
+      staffResponseAt: null,
+      consent: data.consent,
     })
-    .where(eq(guestFeedbacks.id, feedbackId))
-    .returning()
-
-  return updatedFeedback ?? null
+    return { ok: true }
+  } catch (error) {
+    console.error('[feedback] submit error:', error)
+    return { error: 'feedbackSaveFailed' }
+  }
 }

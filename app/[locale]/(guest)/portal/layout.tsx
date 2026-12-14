@@ -1,12 +1,10 @@
 import { Suspense } from 'react'
-import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { verifyGuestToken, GUEST_SESSION_COOKIE } from '@/lib/auth'
-import { findActiveReservation } from '@/lib/reservations'
+import { requireGuestReservation } from '@/lib/guest-session'
 import { GuestHeader } from '@/components/guest/guest-header'
 import { PortalTabs } from '@/components/guest/portal-tabs'
 import { Badge } from '@/components/ui/badge'
+import { Toaster } from '@/components/ui/sonner'
 
 const STATUS_VARIANTS: Record<string, 'default' | 'secondary' | 'outline'> = {
   confirmed: 'outline',
@@ -23,16 +21,7 @@ async function PortalShell({
   locale: string
   children: React.ReactNode
 }) {
-  const cookieStore = await cookies()
-  const token = cookieStore.get(GUEST_SESSION_COOKIE)?.value
-  if (!token) redirect(`/${locale}/login`)
-
-  const guestPayload = await verifyGuestToken(token)
-  if (!guestPayload) redirect(`/${locale}/login`)
-
-  const reservation = await findActiveReservation(guestPayload.reservationCode)
-  if (!reservation) redirect(`/${locale}/login`)
-
+  const reservation = await requireGuestReservation(locale)
   const t = await getTranslations('portal')
 
   return (
@@ -69,8 +58,11 @@ export default async function PortalLayout({
   const { locale } = await params
   setRequestLocale(locale)
   return (
-    <Suspense fallback={<div className="min-h-screen" />}>
-      <PortalShell locale={locale}>{children}</PortalShell>
-    </Suspense>
+    <>
+      <Suspense fallback={<div className="min-h-screen" />}>
+        <PortalShell locale={locale}>{children}</PortalShell>
+      </Suspense>
+      <Toaster richColors position="bottom-right" />
+    </>
   )
 }

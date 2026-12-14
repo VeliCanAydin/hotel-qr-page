@@ -2,7 +2,7 @@
 
 import { db } from '@/lib/db'
 import { restaurants, menuTemplates, menuTemplateItems } from '@/lib/db/schema'
-import { eq, asc, inArray } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { updateTag } from 'next/cache'
 import { requireAdmin } from '@/lib/auth'
 import { CONTENT_TAGS } from '@/lib/cache-tags'
@@ -20,10 +20,6 @@ export type RestaurantInput = {
   description: string
   reservation: boolean
   orderIndex?: number
-}
-
-export async function getRestaurants() {
-  return db.select().from(restaurants).orderBy(asc(restaurants.orderIndex))
 }
 
 export async function createRestaurant(data: RestaurantInput) {

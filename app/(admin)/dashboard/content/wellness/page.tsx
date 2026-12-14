@@ -1,4 +1,4 @@
-import { getWellnessServices } from '@/lib/actions/wellness-services'
+import { getWellnessServices } from '@/lib/queries/admin-content'
 import WellnessClient from './wellness-client'
 
 
